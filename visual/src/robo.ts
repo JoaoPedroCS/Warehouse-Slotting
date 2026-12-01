@@ -1,0 +1,590 @@
+// Um robô de picking (AGV): segue os pontos do motor na mão de direção, coleta nas paradas e descarrega na esteira.
+// Desvio até a prateleira, braço, espera em fila e animação são cosméticos; o contador anda só sobre os pontos.
+import * as THREE from "three";
+import type { Cena } from "./cena.ts";
+import { mesclarPorMaterial } from "./mesclar.ts";
+import { Rastro } from "./rastro.ts";
+import {
+  aDireita, comprimento, deveEsperar, estaLivre, haConflitoFisico, pontoEm, pontoNaFaixa, segmentosDaFaixa,
+  type AmostraFrente, type CorpoRobo, type EstadoComId, type Fila, type PedidoVitrine, type Percurso, type PoseRobo, type SegmentoFaixa,
+} from "./percurso.ts";
+
+const M = 0.001;
+export const VELOCIDADE_MM_S = 1500;
+const T = { saida: 0.6, subida: 0.8, caixa: 0.6, descida: 0.7, volta: 0.6 }; // segundos de cada etapa da coleta
+const T_COLETA = T.saida + T.subida + T.caixa + T.descida + T.volta;
+const T_DESCARGA = 2.2;
+const T_REPOSICAO = 0.8;
+export const ESCALA = 1.8; // o robô é desenhado 1,8× maior para ser notado de longe
+const BASE_CARRO = 0.3 * ESCALA;
+const DESVIO_M = 0.95; // da linha central até onde o robô encosta na estante (a face fica a 1,5 m)
+const MAX_CARGA = 8;
+
+// Geometrias compartilhadas entre todos os robôs (evita duplicar buffers na GPU)
+const GEO = {
+  saia: new THREE.BoxGeometry(0.84, 0.07, 0.54),
+  corpo: new THREE.BoxGeometry(0.78, 0.14, 0.48),
+  ledFrontal: new THREE.BoxGeometry(0.04, 0.04, 0.36),
+  roda: new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14),
+  aro: new THREE.CylinderGeometry(0.045, 0.045, 0.085, 10),
+  fundoCaixa: new THREE.BoxGeometry(0.5, 0.03, 0.4),
+  paredeLarga: new THREE.BoxGeometry(0.5, 0.2, 0.03),
+  paredeCurta: new THREE.BoxGeometry(0.03, 0.2, 0.4),
+  carga: new THREE.BoxGeometry(0.16, 0.14, 0.16),
+  mastro: new THREE.BoxGeometry(0.06, 1, 0.06),
+  carro: new THREE.BoxGeometry(0.1, 0.06, 0.22),
+  braco: new THREE.BoxGeometry(0.5, 0.03, 0.2),
+  voo: new THREE.BoxGeometry(0.35, 0.3, 0.35),
+  destaque: new THREE.BoxGeometry(2.8, 1.0, 1.0),
+  sombra: new THREE.CircleGeometry(0.6, 20).rotateX(-Math.PI / 2),
+  esteiraCaixa: new THREE.BoxGeometry(0.2, 0.16, 0.2),
+};
+
+const MAT_CAIXA = new THREE.MeshStandardMaterial({ color: 0xb28b5a, roughness: 0.85 });
+
+type Fase = "espera" | "andando" | "coletando" | "descarregando" | "reposicionando" | "concluido";
+
+export interface Opcoes {
+  percurso?: "final" | "ingenuo"; // qual arranjo o robô percorre
+  autoavancar?: boolean; // false: faz um pedido só e fica na doca (modo antes × depois)
+  opacidade?: number;
+  aoConcluir?: () => void;
+}
+
+export interface Info {
+  cor: number;
+  pedido: number;
+  coletas: number;
+  total: number;
+  metrosMm: number; // andados sobre os pontos (nunca conta desvio nem espera)
+  distanciaMm: number; // a do motor, já com o custo fixo
+  custoFixoMm: number;
+  fechado: boolean; // terminou o pedido: metrosMm + custoFixoMm = distanciaMm
+}
+
+const suave = (u: number) => u * u * (3 - 2 * u);
+const faixa = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+
+export class Robo {
+  readonly grupo = new THREE.Group();
+  private readonly braco = new THREE.Group();
+  private readonly carro = new THREE.Group();
+  private readonly cargas: THREE.Mesh[] = [];
+  private readonly voo: THREE.Mesh;
+  private readonly destaque: THREE.Mesh;
+  private mastro!: THREE.Mesh;
+  // aparece só sem sombra projetada; material próprio, porque o modo fantasma altera os materiais do robô
+  private readonly sombraFalsa = new THREE.Mesh(GEO.sombra, new THREE.MeshBasicMaterial({ color: 0x1b2430, transparent: true, opacity: 0.28, depthWrite: false }));
+  readonly rastro: Rastro;
+  private readonly modo: "final" | "ingenuo";
+  private readonly autoavancar: boolean;
+  private ativo = true;
+  private pedidoFixo: PedidoVitrine | null = null;
+
+  private fase: Fase = "espera";
+  private espera: number;
+  private indicePedido = 0;
+  private pedido!: PedidoVitrine;
+  private percurso!: Percurso;
+  private pontosFaixa: SegmentoFaixa[] = [];
+  private acumulado: number[] = [];
+  private s = 0;
+  private proxima = 0;
+  private coletadas = 0;
+  private t = 0;
+  private fechado = false;
+  concluidos = 0;
+  private esperando = 0;
+  private posicao = new THREE.Vector3();
+  private heading = 0;
+  private caixaPega = -1;
+  private pegas: number[] = [];
+  private inicioReposicao = new THREE.Vector3();
+
+  // Vetores reutilizáveis para evitar alocações no loop de animação
+  private readonly vCentro = new THREE.Vector3();
+  private readonly vPrateleira = new THREE.Vector3();
+  private readonly vDir = new THREE.Vector3();
+  private readonly vEncostar = new THREE.Vector3();
+  private readonly vCarga = new THREE.Vector3();
+
+  constructor(
+    readonly id: number,
+    readonly cor: number,
+    private readonly fila: Fila,
+    private readonly cena: Cena,
+    private readonly cicloMedioS: number,
+    private readonly opcoes: Opcoes = {},
+  ) {
+    this.modo = opcoes.percurso ?? "final";
+    this.autoavancar = opcoes.autoavancar ?? true;
+    this.espera = fila.fase * cicloMedioS;
+    this.montar();
+    this.grupo.scale.setScalar(ESCALA);
+    if ((opcoes.opacidade ?? 1) < 1)
+      this.grupo.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const m = o.material as THREE.MeshStandardMaterial;
+        Object.assign(m, { transparent: true, opacity: opcoes.opacidade, depthWrite: false });
+        o.castShadow = false;
+      });
+    this.rastro = new Rastro(cor);
+    this.voo = new THREE.Mesh(GEO.voo, MAT_CAIXA);
+    this.voo.visible = false;
+    this.voo.castShadow = true;
+    this.destaque = new THREE.Mesh(
+      GEO.destaque,
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 2.6, transparent: true, opacity: 0.55, depthWrite: false }),
+    );
+    this.destaque.visible = false;
+    cena.scene.add(this.grupo, this.voo, this.destaque, this.rastro.malha);
+    this.iniciarPedido();
+    this.grupo.visible = false;
+  }
+
+  private montar() {
+    const corpo = new THREE.MeshStandardMaterial({ color: this.cor, roughness: 0.35, metalness: 0.25 });
+    const escuro = new THREE.MeshStandardMaterial({ color: 0x1f252d, roughness: 0.65, metalness: 0.2 });
+    const aroMat = new THREE.MeshStandardMaterial({ color: 0xc2cbd4, roughness: 0.35, metalness: 0.6 });
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: this.cor, emissiveIntensity: 1.8 });
+    const plastico = new THREE.MeshStandardMaterial({ color: 0xedf2f7, roughness: 0.5 });
+
+    const add = (g: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, pai: THREE.Object3D = this.grupo) => {
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      pai.add(m);
+      return m;
+    };
+
+    // Saia protetora escura + chassi colorido + faixa LED frontal
+    add(GEO.saia, escuro, 0, 0.11, 0);
+    add(GEO.corpo, corpo, 0, 0.2, 0);
+    const led = new THREE.Mesh(GEO.ledFrontal, ledMat);
+    led.position.set(0.39, 0.2, 0);
+    this.grupo.add(led);
+
+    // Rodas com aros metálicos
+    for (const x of [-0.28, 0.28]) for (const z of [-0.27, 0.27]) {
+      const r = add(GEO.roda, escuro, x, 0.09, z);
+      r.rotation.x = Math.PI / 2;
+      const a = new THREE.Mesh(GEO.aro, aroMat);
+      a.position.set(x, 0.09, z);
+      a.rotation.x = Math.PI / 2;
+      this.grupo.add(a);
+    }
+
+    // Caixa plástica em cima (aberta: fundo e quatro paredes finas)
+    add(GEO.fundoCaixa, plastico, 0.05, 0.285, 0);
+    add(GEO.paredeLarga, plastico, 0.05, 0.375, 0.19);
+    add(GEO.paredeLarga, plastico, 0.05, 0.375, -0.19);
+    add(GEO.paredeCurta, plastico, -0.2, 0.375, 0);
+    add(GEO.paredeCurta, plastico, 0.3, 0.375, 0);
+    for (let i = 0; i < MAX_CARGA; i++) {
+      const c = new THREE.Mesh(GEO.carga, MAT_CAIXA);
+      c.position.set(-0.1 + (i % 4) * 0.13 + 0.05, 0.365 + Math.floor(i / 4) * 0.15, i % 2 ? 0.07 : -0.07);
+      c.castShadow = true;
+      c.visible = false;
+      this.grupo.add(c);
+      this.cargas.push(c);
+    }
+
+    // Mastro, carro que sobe e braço que estica
+    this.mastro = add(GEO.mastro, escuro, -0.36, 0.6, 0);
+    this.carro.position.set(-0.36, 0.3, 0);
+    this.grupo.add(this.carro);
+    this.carro.add(this.braco);
+    add(GEO.carro, corpo, 0, 0, 0, this.carro);
+    add(GEO.braco, escuro, 0.25, 0, 0, this.braco);
+
+    // Partes móveis ficam soltas; o resto (chassi, rodas, caixa, LED) vira poucos meshes: menos draw calls por robô
+    for (const movel of [this.mastro, this.carro, this.braco]) movel.traverse((o) => (o.userData.naoMesclar = true));
+    mesclarPorMaterial(this.grupo);
+
+    this.sombraFalsa.position.y = 0.02;
+    this.sombraFalsa.renderOrder = 2;
+    this.sombraFalsa.visible = false;
+    this.grupo.add(this.sombraFalsa);
+  }
+
+  private iniciarPedido() {
+    this.pedido = this.pedidoFixo ?? this.fila.pedidos[this.indicePedido % this.fila.pedidos.length]!;
+    this.percurso = this.pedido[this.modo];
+    this.pontosFaixa = segmentosDaFaixa(this.percurso.pontos);
+    this.acumulado = [0];
+    for (let i = 1; i < this.percurso.pontos.length; i++)
+      this.acumulado.push(this.acumulado[i - 1]! + comprimento([this.percurso.pontos[i - 1]!, this.percurso.pontos[i]!]));
+    this.s = 0;
+    this.proxima = 0;
+    this.coletadas = 0;
+    this.fechado = false;
+    this.cargas.forEach((c) => (c.visible = false));
+    const p0 = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, 0);
+    if (this.fase === "espera") {
+      this.posicao.set(p0.x * M, 0, p0.y * M);
+      this.heading = -p0.direcao;
+    }
+  }
+
+  get concluido(): boolean {
+    return this.fase === "concluido";
+  }
+
+  /** Onde o robô está desenhado (m), para a câmera seguir. */
+  get posicaoMundo(): THREE.Vector3 {
+    return this.posicao;
+  }
+
+  /** (Re)começa do zero, depois de `atrasoS`; com `pedido`, faz só esse pedido. */
+  ativar(atrasoS: number, pedido?: PedidoVitrine) {
+    this.desativar();
+    this.ativo = true;
+    this.pedidoFixo = pedido ?? null;
+    this.indicePedido = 0;
+    this.espera = atrasoS;
+    this.fase = "espera";
+    this.iniciarPedido();
+  }
+
+  /** Tira o robô de cena, repondo as caixas que ele pegou. */
+  desativar() {
+    for (const i of this.pegas) this.cena.mostrarCaixa(i);
+    this.pegas = [];
+    this.ativo = false;
+    this.fase = "espera";
+    for (const o of [this.grupo, this.voo, this.destaque, ...this.caixasNaEsteira]) o.visible = false;
+    this.rastro.limpar();
+  }
+
+  get info(): Info {
+    const total = this.acumulado.at(-1) ?? 0;
+    return {
+      cor: this.cor,
+      pedido: this.pedido.pedido,
+      coletas: this.coletadas,
+      total: this.percurso.paradas.length,
+      metrosMm: this.fechado ? total : this.s,
+      distanciaMm: this.percurso.distancia_mm,
+      custoFixoMm: this.percurso.custo_fixo_mm,
+      fechado: this.fechado,
+    };
+  }
+
+  /** Posição na linha central (sem desvios), para os outros robôs decidirem se esperam. */
+  get estado(): EstadoComId | null {
+    if (this.fase !== "andando" && this.fase !== "coletando") return null;
+    const p = pontoEm(this.percurso.pontos, this.s);
+    return { id: this.id, x: p.x, y: p.y, direcao: p.direcao };
+  }
+
+  /** Pose física real no mundo (mm), para prevenção de colisões por OBB em todas as fases visíveis. */
+  get corpo(): CorpoRobo | null {
+    if (!this.ativo || !this.grupo.visible || this.fase === "espera" || this.fase === "concluido") return null;
+    const sAtual = this.fase === "descarregando" || this.fechado ? this.acumulado.at(-1) ?? 0 : this.s;
+    const p = pontoEm(this.percurso.pontos, sAtual);
+    return {
+      id: this.id,
+      x: this.posicao.x / M,
+      y: this.posicao.z / M,
+      angulo: -this.heading,
+      direcao: p.direcao,
+      parado: this.fase === "coletando" || this.fase === "descarregando",
+    };
+  }
+
+  private demaisCorpos(outros: Robo[]): CorpoRobo[] {
+    return outros.filter((o) => o !== this).map((o) => o.corpo).filter((c): c is CorpoRobo => c !== null);
+  }
+
+  atualizar(dt: number, outros: Robo[]) {
+    if (!this.ativo) return;
+    this.sombraFalsa.visible = !(this.cena.perfil?.sombra ?? true);
+    switch (this.fase) {
+      case "espera":
+        this.espera -= dt;
+        if (this.espera <= 0) {
+          const p0 = pontoEm(this.percurso.pontos, 0);
+          const [dx0, dy0] = aDireita(p0.direcao);
+          const poseInicio: PoseRobo = { x: p0.x + dx0, y: p0.y + dy0, angulo: p0.direcao };
+          if (estaLivre(poseInicio, this.demaisCorpos(outros))) {
+            this.posicao.set(poseInicio.x * M, 0, poseInicio.y * M);
+            this.heading = -p0.direcao;
+            this.fase = "andando";
+            this.grupo.visible = true;
+          }
+        }
+        break;
+      case "andando":
+        this.andar(dt, outros);
+        break;
+      case "coletando":
+        this.t += dt;
+        this.coletar();
+        break;
+      case "descarregando":
+        this.t += dt;
+        this.descarregar(outros);
+        break;
+      case "concluido":
+        break;
+      case "reposicionando":
+        this.t += dt;
+        if (this.t >= T_REPOSICAO) {
+          this.fase = "andando";
+        }
+        break;
+    }
+    this.desenhar(dt);
+  }
+
+  private andar(dt: number, outros: Robo[]) {
+    const total = this.acumulado.at(-1) ?? 0;
+    const alvoParada = this.proxima < this.percurso.paradas.length ? this.acumulado[this.percurso.paradas[this.proxima]!.ponto]! : Infinity;
+    const meta = Math.min(alvoParada, total);
+    if (this.s >= meta - 1e-6) {
+      this.s = meta;
+      if (this.proxima < this.percurso.paradas.length && meta === alvoParada) {
+        const demais = this.demaisCorpos(outros);
+        let semDesvio = false;
+        if (demais.length) {
+          const r = this.cena.retangulos.get(this.percurso.paradas[this.proxima]!.container)!;
+          const a = this.alvoDaPrateleira(r);
+          const ang = -this.heading;
+          const xAtual = this.posicao.x / M, yAtual = this.posicao.z / M;
+          const xAlvo = a.encostar.x / M, yAlvo = a.encostar.z / M;
+          const meio: PoseRobo = { x: (xAtual + xAlvo) / 2, y: (yAtual + yAlvo) / 2, angulo: ang };
+          const fim: PoseRobo = { x: xAlvo, y: yAlvo, angulo: ang };
+          const cruzaFaixa = Math.hypot(xAlvo - xAtual, yAlvo - yAtual) > 500;
+          const margemColeta = cruzaFaixa ? 950 : 90;
+          const livre = estaLivre(meio, demais, margemColeta) && estaLivre(fim, demais, margemColeta);
+          if (!livre) {
+            // Se outro robô está passando, espera; se o bloqueio é de um robô parado (ou já esperou > 1,5 s), coleta da própria faixa sem invadir a pista ocupada.
+            const bloqueadoPorParado = demais.some((o) => o.parado && (!estaLivre(meio, [o], margemColeta) || !estaLivre(fim, [o], margemColeta)));
+            if (!bloqueadoPorParado && this.esperando < 1.5) {
+              this.esperando += dt;
+              return;
+            }
+            semDesvio = true;
+          }
+        }
+        this.esperando = 0;
+        this.iniciarColeta(semDesvio);
+      } else {
+        this.esperando = 0;
+        this.iniciarDescarga();
+      }
+      return;
+    }
+    const eu = this.estado!;
+    const meuCorpo = this.corpo!;
+    const demaisEstados = outros.filter((o) => o !== this).map((o) => o.estado).filter((e): e is EstadoComId => e !== null);
+    const demaisCorpos = this.demaisCorpos(outros);
+    const aFrente: AmostraFrente[] = [];
+    let ang = meuCorpo.angulo;
+    let dAnt = 0;
+    const dsPasso = Math.max(20, VELOCIDADE_MM_S * dt);
+    const amostrasD = [dsPasso, 75, 160, 320, 600, 950, 1350, 1800, 2250].filter((d, i, arr) => i === 0 || d > arr[i - 1]! + 10);
+    for (const d of amostrasD) {
+      const pf = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, Math.min(this.s + d, total));
+      const passoS = (d - dAnt) / VELOCIDADE_MM_S;
+      let diff = pf.direcao - ang;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      ang += diff * (1 - Math.exp(-36 * passoS));
+      dAnt = d;
+      aFrente.push({ x: pf.x, y: pf.y, angulo: ang, distancia: d });
+    }
+    const primeiro = aFrente[0]!;
+    aFrente.unshift({
+      x: (meuCorpo.x + primeiro.x) / 2,
+      y: (meuCorpo.y + primeiro.y) / 2,
+      angulo: meuCorpo.angulo,
+      distancia: 50,
+    });
+    const relax = Math.min(1, Math.max(0, (this.esperando - 2) / 2));
+    const margemMm = 90 - relax * 65; // 90 mm em movimento; se parado > 2 s, relaxa até 25 mm (50 mm totais livres)
+    const bloqueado = deveEsperar(eu, demaisEstados) || haConflitoFisico(meuCorpo, aFrente, demaisCorpos, margemMm);
+    this.esperando = bloqueado ? this.esperando + dt : 0;
+    if (bloqueado) return;
+    this.s = Math.min(meta, this.s + VELOCIDADE_MM_S * dt);
+  }
+
+  private coletarSemDesvio = false;
+
+  private iniciarColeta(semDesvio = false) {
+    this.fase = "coletando";
+    this.coletarSemDesvio = semDesvio;
+    this.t = 0;
+    this.caixaPega = -1;
+    const parada = this.percurso.paradas[this.proxima]!;
+    // só o arranjo otimizado mexe nas caixas das estantes; o ingênuo (outros endereços) só finge a coleta
+    if (this.modo === "final") this.caixaPega = this.cena.pegarCaixa(parada.container, Math.min(parada.nivel, this.cena.niveisDe(parada.container) - 1));
+  }
+
+  private coletar() {
+    const parada = this.percurso.paradas[this.proxima]!;
+    const nivel = Math.min(parada.nivel, this.cena.niveisDe(parada.container) - 1);
+    const r = this.cena.retangulos.get(parada.container)!;
+    const alvo = this.alvoDaPrateleira(r);
+    const yNivel = this.cena.alturaDoNivel(parada.container, nivel);
+    const t = this.t;
+    const t1 = T.saida, t2 = t1 + T.subida, t3 = t2 + T.caixa, t4 = t3 + T.descida;
+    this.desvio = this.coletarSemDesvio ? 0 : suave(faixa(t, 0, t1)) - suave(faixa(t, t4, T_COLETA));
+    this.alturaCarro = BASE_CARRO + (yNivel - BASE_CARRO) * (suave(faixa(t, t1, t2)) - suave(faixa(t, t3, t4)));
+    this.extensao = suave(faixa(t, t1 + 0.3, t2)) - suave(faixa(t, t3, t3 + 0.3));
+    // a prateleira acende e a caixa sai dela para o robô
+    this.destaque.visible = t >= t2 && t < t3 + 0.2;
+    (this.destaque.material as THREE.MeshStandardMaterial).emissiveIntensity = 2.2 + Math.sin(t * 14) * 0.8; // pisca
+    this.destaque.position.set(alvo.prateleira.x, yNivel, alvo.prateleira.z);
+    this.destaque.scale.set(r.largura > r.profundidade ? 1 : 0.4, 1, r.largura > r.profundidade ? 0.4 : 1);
+    if (t >= t2 && t < t3) {
+      if (this.caixaPega >= 0 && !this.pegas.includes(this.caixaPega)) {
+        this.cena.esconderCaixa(this.caixaPega);
+        this.pegas.push(this.caixaPega);
+      }
+      this.voo.visible = true;
+      const u = suave(faixa(t, t2, t3));
+      const carga = this.posicaoDaCarga();
+      this.voo.position.set(
+        alvo.prateleira.x + (carga.x - alvo.prateleira.x) * u,
+        yNivel + (carga.y - yNivel) * u + Math.sin(u * Math.PI) * 0.15,
+        alvo.prateleira.z + (carga.z - alvo.prateleira.z) * u,
+      );
+    } else this.voo.visible = false;
+    if (t >= T_COLETA) {
+      this.destaque.visible = false;
+      this.coletadas++;
+      if (this.coletadas <= MAX_CARGA) this.cargas[this.coletadas - 1]!.visible = true;
+      this.proxima++;
+      this.fase = "andando";
+      this.desvio = 0;
+      this.alturaCarro = BASE_CARRO;
+      this.extensao = 0;
+    }
+  }
+
+  private posicaoDaCarga(): THREE.Vector3 {
+    const c = this.cargas[Math.min(this.coletadas, MAX_CARGA - 1)]!;
+    return c.getWorldPosition(this.vCarga);
+  }
+
+  private desvio = 0; // 0 na linha, 1 encostado na estante
+  private alturaCarro = BASE_CARRO;
+  private extensao = 0;
+
+  /** Ponto na linha central e ponto de encostar na estante, em metros (reutiliza vetores). */
+  private alvoDaPrateleira(r: { x: number; z: number; largura: number; profundidade: number }) {
+    const p = pontoEm(this.percurso.pontos, this.s);
+    this.vCentro.set(p.x * M, 0, p.y * M);
+    this.vPrateleira.set(r.x + r.largura / 2, 0, r.z + r.profundidade / 2);
+    this.vDir.set(this.vPrateleira.x - this.vCentro.x, 0, 0);
+    if (Math.abs(this.vDir.x) < 1e-6) this.vDir.set(0, 0, this.vPrateleira.z - this.vCentro.z);
+    this.vDir.normalize();
+    this.vEncostar.copy(this.vCentro).addScaledVector(this.vDir, DESVIO_M);
+    return { centro: this.vCentro, encostar: this.vEncostar, prateleira: this.vPrateleira, dir: this.vDir };
+  }
+
+  private iniciarDescarga() {
+    this.fase = "descarregando";
+    this.t = 0;
+    this.fechado = true;
+  }
+
+  private descarregar(outros: Robo[]) {
+    const e = this.cena.esteira;
+    const n = Math.min(this.coletadas, MAX_CARGA);
+    this.deixarNaEsteira(e, n);
+    if (this.t >= T_DESCARGA) {
+      for (const i of this.pegas) this.cena.mostrarCaixa(i); // a prateleira é reposta
+      this.pegas = [];
+      if (!this.autoavancar) {
+        this.concluidos++;
+        this.fase = "concluido";
+        this.caixasNaEsteira.forEach((m) => (m.visible = false));
+        this.cargas.forEach((c) => (c.visible = false));
+        this.opcoes.aoConcluir?.();
+        return;
+      }
+      const demais = this.demaisCorpos(outros);
+      if (demais.length) {
+        const proxPedido = this.pedidoFixo ?? this.fila.pedidos[(this.indicePedido + 1) % this.fila.pedidos.length]!;
+        const p0 = pontoEm(proxPedido[this.modo].pontos, 0);
+        const [dx0, dy0] = aDireita(p0.direcao);
+        const destino: PoseRobo = { x: p0.x + dx0, y: p0.y + dy0, angulo: p0.direcao };
+        const meio: PoseRobo = {
+          x: (this.posicao.x / M + destino.x) / 2,
+          y: (this.posicao.z / M + destino.y) / 2,
+          angulo: p0.direcao,
+        };
+        if (!estaLivre(meio, demais) || !estaLivre(destino, demais)) return;
+      }
+      this.concluidos++;
+      this.indicePedido++;
+      this.iniciarPedido();
+      this.inicioReposicao.copy(this.posicao);
+      this.fase = "reposicionando";
+      this.t = 0;
+    }
+  }
+
+  private caixasNaEsteira: THREE.Mesh[] = [];
+  private deixarNaEsteira(e: { x0: number; x1: number; z: number; y: number }, n: number) {
+    while (this.caixasNaEsteira.length < n) {
+      const m = new THREE.Mesh(GEO.esteiraCaixa, MAT_CAIXA);
+      m.castShadow = true;
+      m.visible = false;
+      this.cena.scene.add(m);
+      this.caixasNaEsteira.push(m);
+    }
+    this.caixasNaEsteira.forEach((m, i) => {
+      const inicio = 0.15 * i;
+      const u = faixa(this.t, inicio, inicio + 1.6);
+      m.visible = i < n && u > 0 && u < 1;
+      m.position.set(e.x1 - 0.1 - (e.x1 - e.x0 - 0.3) * suave(u), e.y + 0.08, e.z + (i % 2 ? 0.1 : -0.1));
+    });
+    this.cargas.forEach((c, i) => (c.visible = i < n && this.t < 0.15 * i + 0.3));
+  }
+
+  private desenhar(dt: number) {
+    const sDesenho = this.fase === "descarregando" || this.fechado ? this.acumulado.at(-1) ?? 0 : this.s;
+    const p = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, sDesenho);
+    const faixaX = p.x * M, faixaZ = p.y * M;
+    let x = faixaX, z = faixaZ;
+    if (this.fase === "coletando") {
+      const r = this.cena.retangulos.get(this.percurso.paradas[this.proxima]!.container)!;
+      const a = this.alvoDaPrateleira(r);
+      x += (a.encostar.x - faixaX) * this.desvio;
+      z += (a.encostar.z - faixaZ) * this.desvio;
+      this.apontarBraco(a.dir);
+    } else {
+      this.extensao = 0;
+    }
+    if (this.fase === "reposicionando") {
+      const u = suave(faixa(this.t, 0, T_REPOSICAO));
+      x = this.inicioReposicao.x + (x - this.inicioReposicao.x) * u;
+      z = this.inicioReposicao.z + (z - this.inicioReposicao.z) * u;
+    }
+    this.posicao.set(x, 0, z);
+    this.grupo.position.copy(this.posicao);
+    // gira para onde anda (menor giro)
+    if (this.fase !== "coletando") {
+      let d = -p.direcao - this.heading;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.heading += d * (1 - Math.exp(-36 * dt));
+    }
+    this.grupo.rotation.y = this.heading;
+    const alturaLocal = this.alturaCarro / ESCALA;
+    this.carro.position.y = alturaLocal;
+    const mastro = Math.max(1.2, alturaLocal + 0.25); // o mastro acompanha o carro até o nível mais alto
+    this.mastro.scale.y = mastro;
+    this.mastro.position.y = mastro / 2;
+    if (this.fase === "reposicionando" && this.t === 0) this.rastro.limpar();
+    if (this.fase === "andando" || this.fase === "coletando") this.rastro.anotar(x, z);
+    this.braco.scale.x = Math.max(0.01, this.extensao);
+    this.braco.position.x = 0;
+  }
+
+  private apontarBraco(dir: THREE.Vector3) {
+    // o braço aponta (no mundo) para a estante; o corpo continua alinhado com a rua
+    this.braco.rotation.y = Math.atan2(-dir.z, dir.x) - this.heading;
+  }
+}

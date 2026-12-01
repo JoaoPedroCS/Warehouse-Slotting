@@ -1,0 +1,546 @@
+{
+  "format": "picking-graph",
+  "version": "2.0",
+  "meta": {
+    "name": "Anel inventado",
+    "geometry": "synthetic"
+  },
+  "nodes": [
+    {
+      "id": "H0",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "H1",
+      "x": 3000,
+      "y": 0
+    },
+    {
+      "id": "F1",
+      "x": 3000,
+      "y": 5000
+    },
+    {
+      "id": "H2",
+      "x": 6000,
+      "y": 0
+    },
+    {
+      "id": "F2",
+      "x": 6000,
+      "y": 5000
+    },
+    {
+      "id": "H3",
+      "x": 9000,
+      "y": 0
+    },
+    {
+      "id": "F3",
+      "x": 9000,
+      "y": 5000
+    },
+    {
+      "id": "H4",
+      "x": 12000,
+      "y": 0
+    },
+    {
+      "id": "F4",
+      "x": 12000,
+      "y": 5000
+    },
+    {
+      "id": "N1",
+      "x": 6000,
+      "y": 7000
+    },
+    {
+      "id": "Z",
+      "x": 0,
+      "y": 9000
+    }
+  ],
+  "edges": [
+    {
+      "id": "X1",
+      "kind": "cross",
+      "from": "H0",
+      "to": "H1",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "X2",
+      "kind": "cross",
+      "from": "H1",
+      "to": "H2",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "X3",
+      "kind": "cross",
+      "from": "H2",
+      "to": "H3",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "X4",
+      "kind": "cross",
+      "from": "H3",
+      "to": "H4",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "A1",
+      "kind": "aisle",
+      "from": "H1",
+      "to": "F1",
+      "direction": "both",
+      "lengthMm": 5000
+    },
+    {
+      "id": "A2",
+      "kind": "aisle",
+      "from": "H2",
+      "to": "F2",
+      "direction": "both",
+      "lengthMm": 5000
+    },
+    {
+      "id": "A3",
+      "kind": "aisle",
+      "from": "H3",
+      "to": "F3",
+      "direction": "both",
+      "lengthMm": 5000
+    },
+    {
+      "id": "A4",
+      "kind": "aisle",
+      "from": "H4",
+      "to": "F4",
+      "direction": "both",
+      "lengthMm": 5000
+    },
+    {
+      "id": "R1",
+      "kind": "excursion",
+      "from": "N1",
+      "to": "N1",
+      "direction": "both",
+      "lengthMm": 7200,
+      "host": "P1"
+    },
+    {
+      "id": "R2",
+      "kind": "excursion",
+      "from": "N1",
+      "to": "N1",
+      "direction": "both",
+      "lengthMm": 7200,
+      "host": "P2"
+    },
+    {
+      "id": "FORA",
+      "kind": "link",
+      "from": "H0",
+      "to": "Z",
+      "direction": "both"
+    },
+    {
+      "id": "BF2",
+      "kind": "link",
+      "from": "F1",
+      "to": "F2",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "BF3",
+      "kind": "link",
+      "from": "F2",
+      "to": "F3",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "BF4",
+      "kind": "link",
+      "from": "F3",
+      "to": "F4",
+      "direction": "both",
+      "lengthMm": 3000
+    }
+  ],
+  "containerTypes": [
+    {
+      "id": "rack",
+      "lengthMm": 2500,
+      "depthMm": 900,
+      "capacity": {
+        "PALLET": {
+          "bins": 1,
+          "binSize": 3
+        },
+        "PRATELEIRA": {
+          "bins": 2,
+          "binSize": 4
+        }
+      }
+    },
+    {
+      "id": "bloco",
+      "lengthMm": 1200,
+      "depthMm": 600,
+      "capacity": {
+        "CAIXA": {
+          "bins": 2,
+          "binSize": 3
+        }
+      }
+    }
+  ],
+  "containers": [
+    {
+      "id": "A1-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 1100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A1"
+        }
+      ],
+      "side": "single",
+      "number": 1
+    },
+    {
+      "id": "A1-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 1100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A1"
+        }
+      ],
+      "side": "single",
+      "number": 2
+    },
+    {
+      "id": "A2-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 4100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A2"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A2-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A2"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A2-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 4100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A2"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A2-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A2"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A3-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A3"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A3-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 9100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A3"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A3-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A3"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A3-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 9100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A3"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A4-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 10100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A4"
+        }
+      ],
+      "side": "single",
+      "number": 1
+    },
+    {
+      "id": "A4-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 10100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A4"
+        }
+      ],
+      "side": "single",
+      "number": 2
+    },
+    {
+      "id": "R1-F1",
+      "type": "bloco",
+      "area": "caixas",
+      "x": 7500,
+      "y": 7700,
+      "rotation": 0,
+      "access": [
+        {
+          "edge": "FORA"
+        }
+      ]
+    },
+    {
+      "id": "R1-F2",
+      "type": "bloco",
+      "area": "caixas",
+      "x": 7500,
+      "y": 8400,
+      "rotation": 0,
+      "access": [
+        {
+          "edge": "R1"
+        }
+      ]
+    },
+    {
+      "id": "R2-F1",
+      "type": "bloco",
+      "area": "caixas",
+      "x": 9000,
+      "y": 7700,
+      "rotation": 0,
+      "access": [
+        {
+          "edge": "R2"
+        }
+      ]
+    },
+    {
+      "id": "R2-F2",
+      "type": "bloco",
+      "area": "caixas",
+      "x": 9000,
+      "y": 8400,
+      "rotation": 0,
+      "access": [
+        {
+          "edge": "R2"
+        }
+      ],
+      "x-nota": {
+        "a": [
+          true,
+          null,
+          "ção"
+        ],
+        "b": 1
+      }
+    }
+  ],
+  "areas": [
+    {
+      "id": "estantes",
+      "fill": "rack-first-fit"
+    },
+    {
+      "id": "caixas",
+      "fill": "bin-first-fit",
+      "dispatch": "round-robin"
+    }
+  ],
+  "placement": {
+    "id": "caixas",
+    "ports": [
+      "P1",
+      "P2"
+    ],
+    "maxPerPosition": 2,
+    "positions": [
+      {
+        "id": "A2",
+        "edge": "A2",
+        "lengths": [
+          {
+            "edge": "X2",
+            "lengthMm": 6000
+          },
+          {
+            "edge": "BF2",
+            "lengthMm": 6000
+          }
+        ],
+        "removes": [
+          "A2-03",
+          "A2-04"
+        ]
+      },
+      {
+        "id": "A3",
+        "edge": "A3",
+        "lengths": [
+          {
+            "edge": "X3",
+            "lengthMm": 6000
+          },
+          {
+            "edge": "BF3",
+            "lengthMm": 6000
+          }
+        ],
+        "removes": [
+          "A3-03",
+          "A3-04"
+        ]
+      }
+    ],
+    "preview": [
+      "A2",
+      "A2"
+    ],
+    "comparisons": [
+      {
+        "name": "Na rua 2",
+        "positions": [
+          "A2",
+          "A2"
+        ]
+      }
+    ]
+  },
+  "route": {
+    "policy": "serpentine",
+    "entry": "H0",
+    "exit": "H4",
+    "aisles": [
+      "A1",
+      "A2",
+      "A3",
+      "A4"
+    ],
+    "crossings": [
+      "X1",
+      "X2",
+      "X3",
+      "X4"
+    ],
+    "lastAisleEven": false
+  },
+  "fixedCosts": [
+    {
+      "id": "zona-especial",
+      "skuFlag": "especial",
+      "costMm": 12000
+    }
+  ],
+  "x-origem": "inventado"
+}

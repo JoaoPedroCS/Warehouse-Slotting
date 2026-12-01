@@ -1,0 +1,2461 @@
+{
+  "format": "picking-graph",
+  "version": "2.0",
+  "meta": {
+    "name": "Galpão Padrão — Corredores",
+    "geometry": "synthetic"
+  },
+  "nodes": [
+    {
+      "id": "H00",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "H01",
+      "x": 5000,
+      "y": 0
+    },
+    {
+      "id": "F01",
+      "x": 5000,
+      "y": 21900
+    },
+    {
+      "id": "H02",
+      "x": 10000,
+      "y": 0
+    },
+    {
+      "id": "F02",
+      "x": 10000,
+      "y": 21900
+    },
+    {
+      "id": "H03",
+      "x": 15000,
+      "y": 0
+    },
+    {
+      "id": "F03",
+      "x": 15000,
+      "y": 21900
+    },
+    {
+      "id": "H04",
+      "x": 20000,
+      "y": 0
+    },
+    {
+      "id": "F04",
+      "x": 20000,
+      "y": 21900
+    },
+    {
+      "id": "H05",
+      "x": 25000,
+      "y": 0
+    },
+    {
+      "id": "F05",
+      "x": 25000,
+      "y": 21900
+    },
+    {
+      "id": "H06",
+      "x": 30000,
+      "y": 0
+    },
+    {
+      "id": "F06",
+      "x": 30000,
+      "y": 21900
+    },
+    {
+      "id": "H07",
+      "x": 35000,
+      "y": 0
+    },
+    {
+      "id": "F07",
+      "x": 35000,
+      "y": 21900
+    },
+    {
+      "id": "H08",
+      "x": 40000,
+      "y": 0
+    },
+    {
+      "id": "F08",
+      "x": 40000,
+      "y": 21900
+    },
+    {
+      "id": "H09",
+      "x": 45000,
+      "y": 0
+    },
+    {
+      "id": "F09",
+      "x": 45000,
+      "y": 21900
+    },
+    {
+      "id": "H10",
+      "x": 50000,
+      "y": 0
+    },
+    {
+      "id": "F10",
+      "x": 50000,
+      "y": 21900
+    }
+  ],
+  "edges": [
+    {
+      "id": "X01",
+      "kind": "cross",
+      "from": "H00",
+      "to": "H01",
+      "direction": "both"
+    },
+    {
+      "id": "A01",
+      "kind": "aisle",
+      "from": "H01",
+      "to": "F01",
+      "direction": "both"
+    },
+    {
+      "id": "X02",
+      "kind": "cross",
+      "from": "H01",
+      "to": "H02",
+      "direction": "both"
+    },
+    {
+      "id": "A02",
+      "kind": "aisle",
+      "from": "H02",
+      "to": "F02",
+      "direction": "both"
+    },
+    {
+      "id": "BF02",
+      "kind": "link",
+      "from": "F01",
+      "to": "F02",
+      "direction": "both"
+    },
+    {
+      "id": "X03",
+      "kind": "cross",
+      "from": "H02",
+      "to": "H03",
+      "direction": "both"
+    },
+    {
+      "id": "A03",
+      "kind": "aisle",
+      "from": "H03",
+      "to": "F03",
+      "direction": "both"
+    },
+    {
+      "id": "BF03",
+      "kind": "link",
+      "from": "F02",
+      "to": "F03",
+      "direction": "both"
+    },
+    {
+      "id": "X04",
+      "kind": "cross",
+      "from": "H03",
+      "to": "H04",
+      "direction": "both"
+    },
+    {
+      "id": "A04",
+      "kind": "aisle",
+      "from": "H04",
+      "to": "F04",
+      "direction": "both"
+    },
+    {
+      "id": "BF04",
+      "kind": "link",
+      "from": "F03",
+      "to": "F04",
+      "direction": "both"
+    },
+    {
+      "id": "X05",
+      "kind": "cross",
+      "from": "H04",
+      "to": "H05",
+      "direction": "both"
+    },
+    {
+      "id": "A05",
+      "kind": "aisle",
+      "from": "H05",
+      "to": "F05",
+      "direction": "both"
+    },
+    {
+      "id": "BF05",
+      "kind": "link",
+      "from": "F04",
+      "to": "F05",
+      "direction": "both"
+    },
+    {
+      "id": "X06",
+      "kind": "cross",
+      "from": "H05",
+      "to": "H06",
+      "direction": "both"
+    },
+    {
+      "id": "A06",
+      "kind": "aisle",
+      "from": "H06",
+      "to": "F06",
+      "direction": "both"
+    },
+    {
+      "id": "BF06",
+      "kind": "link",
+      "from": "F05",
+      "to": "F06",
+      "direction": "both"
+    },
+    {
+      "id": "X07",
+      "kind": "cross",
+      "from": "H06",
+      "to": "H07",
+      "direction": "both"
+    },
+    {
+      "id": "A07",
+      "kind": "aisle",
+      "from": "H07",
+      "to": "F07",
+      "direction": "both"
+    },
+    {
+      "id": "BF07",
+      "kind": "link",
+      "from": "F06",
+      "to": "F07",
+      "direction": "both"
+    },
+    {
+      "id": "X08",
+      "kind": "cross",
+      "from": "H07",
+      "to": "H08",
+      "direction": "both"
+    },
+    {
+      "id": "A08",
+      "kind": "aisle",
+      "from": "H08",
+      "to": "F08",
+      "direction": "both"
+    },
+    {
+      "id": "BF08",
+      "kind": "link",
+      "from": "F07",
+      "to": "F08",
+      "direction": "both"
+    },
+    {
+      "id": "X09",
+      "kind": "cross",
+      "from": "H08",
+      "to": "H09",
+      "direction": "both"
+    },
+    {
+      "id": "A09",
+      "kind": "aisle",
+      "from": "H09",
+      "to": "F09",
+      "direction": "both"
+    },
+    {
+      "id": "BF09",
+      "kind": "link",
+      "from": "F08",
+      "to": "F09",
+      "direction": "both"
+    },
+    {
+      "id": "X10",
+      "kind": "cross",
+      "from": "H09",
+      "to": "H10",
+      "direction": "both"
+    },
+    {
+      "id": "A10",
+      "kind": "aisle",
+      "from": "H10",
+      "to": "F10",
+      "direction": "both"
+    },
+    {
+      "id": "BF10",
+      "kind": "link",
+      "from": "F09",
+      "to": "F10",
+      "direction": "both"
+    }
+  ],
+  "containerTypes": [
+    {
+      "id": "rack",
+      "lengthMm": 2700,
+      "depthMm": 1000,
+      "capacity": {
+        "ESCANINHO": {
+          "bins": 4,
+          "binSize": 20
+        },
+        "PALLET": {
+          "bins": 3,
+          "binSize": 3
+        },
+        "PRATELEIRA": {
+          "bins": 4,
+          "binSize": 10
+        }
+      }
+    }
+  ],
+  "containers": [
+    {
+      "id": "A01-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 2500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A01-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A01-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 2500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A01-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A01-05",
+      "type": "rack",
+      "area": "estantes",
+      "x": 2500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "odd",
+      "number": 5
+    },
+    {
+      "id": "A01-06",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "even",
+      "number": 6
+    },
+    {
+      "id": "A01-07",
+      "type": "rack",
+      "area": "estantes",
+      "x": 2500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "odd",
+      "number": 7
+    },
+    {
+      "id": "A01-08",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "even",
+      "number": 8
+    },
+    {
+      "id": "A01-09",
+      "type": "rack",
+      "area": "estantes",
+      "x": 2500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "odd",
+      "number": 9
+    },
+    {
+      "id": "A01-10",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "even",
+      "number": 10
+    },
+    {
+      "id": "A01-11",
+      "type": "rack",
+      "area": "estantes",
+      "x": 2500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "odd",
+      "number": 11
+    },
+    {
+      "id": "A01-12",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "even",
+      "number": 12
+    },
+    {
+      "id": "A01-13",
+      "type": "rack",
+      "area": "estantes",
+      "x": 2500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "odd",
+      "number": 13
+    },
+    {
+      "id": "A01-14",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "even",
+      "number": 14
+    },
+    {
+      "id": "A02-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A02-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 11500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A02-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A02-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 11500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A02-05",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "odd",
+      "number": 5
+    },
+    {
+      "id": "A02-06",
+      "type": "rack",
+      "area": "estantes",
+      "x": 11500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "even",
+      "number": 6
+    },
+    {
+      "id": "A02-07",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "odd",
+      "number": 7
+    },
+    {
+      "id": "A02-08",
+      "type": "rack",
+      "area": "estantes",
+      "x": 11500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "even",
+      "number": 8
+    },
+    {
+      "id": "A02-09",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "odd",
+      "number": 9
+    },
+    {
+      "id": "A02-10",
+      "type": "rack",
+      "area": "estantes",
+      "x": 11500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "even",
+      "number": 10
+    },
+    {
+      "id": "A02-11",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "odd",
+      "number": 11
+    },
+    {
+      "id": "A02-12",
+      "type": "rack",
+      "area": "estantes",
+      "x": 11500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "even",
+      "number": 12
+    },
+    {
+      "id": "A02-13",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "odd",
+      "number": 13
+    },
+    {
+      "id": "A02-14",
+      "type": "rack",
+      "area": "estantes",
+      "x": 11500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "even",
+      "number": 14
+    },
+    {
+      "id": "A03-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 12500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A03-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 16500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A03-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 12500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A03-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 16500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A03-05",
+      "type": "rack",
+      "area": "estantes",
+      "x": 12500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "odd",
+      "number": 5
+    },
+    {
+      "id": "A03-06",
+      "type": "rack",
+      "area": "estantes",
+      "x": 16500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "even",
+      "number": 6
+    },
+    {
+      "id": "A03-07",
+      "type": "rack",
+      "area": "estantes",
+      "x": 12500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "odd",
+      "number": 7
+    },
+    {
+      "id": "A03-08",
+      "type": "rack",
+      "area": "estantes",
+      "x": 16500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "even",
+      "number": 8
+    },
+    {
+      "id": "A03-09",
+      "type": "rack",
+      "area": "estantes",
+      "x": 12500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "odd",
+      "number": 9
+    },
+    {
+      "id": "A03-10",
+      "type": "rack",
+      "area": "estantes",
+      "x": 16500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "even",
+      "number": 10
+    },
+    {
+      "id": "A03-11",
+      "type": "rack",
+      "area": "estantes",
+      "x": 12500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "odd",
+      "number": 11
+    },
+    {
+      "id": "A03-12",
+      "type": "rack",
+      "area": "estantes",
+      "x": 16500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "even",
+      "number": 12
+    },
+    {
+      "id": "A03-13",
+      "type": "rack",
+      "area": "estantes",
+      "x": 12500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "odd",
+      "number": 13
+    },
+    {
+      "id": "A03-14",
+      "type": "rack",
+      "area": "estantes",
+      "x": 16500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A03"
+        }
+      ],
+      "side": "even",
+      "number": 14
+    },
+    {
+      "id": "A04-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 17500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A04-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 21500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A04-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 17500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A04-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 21500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A04-05",
+      "type": "rack",
+      "area": "estantes",
+      "x": 17500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "odd",
+      "number": 5
+    },
+    {
+      "id": "A04-06",
+      "type": "rack",
+      "area": "estantes",
+      "x": 21500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "even",
+      "number": 6
+    },
+    {
+      "id": "A04-07",
+      "type": "rack",
+      "area": "estantes",
+      "x": 17500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "odd",
+      "number": 7
+    },
+    {
+      "id": "A04-08",
+      "type": "rack",
+      "area": "estantes",
+      "x": 21500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "even",
+      "number": 8
+    },
+    {
+      "id": "A04-09",
+      "type": "rack",
+      "area": "estantes",
+      "x": 17500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "odd",
+      "number": 9
+    },
+    {
+      "id": "A04-10",
+      "type": "rack",
+      "area": "estantes",
+      "x": 21500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "even",
+      "number": 10
+    },
+    {
+      "id": "A04-11",
+      "type": "rack",
+      "area": "estantes",
+      "x": 17500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "odd",
+      "number": 11
+    },
+    {
+      "id": "A04-12",
+      "type": "rack",
+      "area": "estantes",
+      "x": 21500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "even",
+      "number": 12
+    },
+    {
+      "id": "A04-13",
+      "type": "rack",
+      "area": "estantes",
+      "x": 17500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "odd",
+      "number": 13
+    },
+    {
+      "id": "A04-14",
+      "type": "rack",
+      "area": "estantes",
+      "x": 21500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A04"
+        }
+      ],
+      "side": "even",
+      "number": 14
+    },
+    {
+      "id": "A05-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 22500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A05-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 26500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A05-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 22500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A05-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 26500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A05-05",
+      "type": "rack",
+      "area": "estantes",
+      "x": 22500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "odd",
+      "number": 5
+    },
+    {
+      "id": "A05-06",
+      "type": "rack",
+      "area": "estantes",
+      "x": 26500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "even",
+      "number": 6
+    },
+    {
+      "id": "A05-07",
+      "type": "rack",
+      "area": "estantes",
+      "x": 22500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "odd",
+      "number": 7
+    },
+    {
+      "id": "A05-08",
+      "type": "rack",
+      "area": "estantes",
+      "x": 26500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "even",
+      "number": 8
+    },
+    {
+      "id": "A05-09",
+      "type": "rack",
+      "area": "estantes",
+      "x": 22500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "odd",
+      "number": 9
+    },
+    {
+      "id": "A05-10",
+      "type": "rack",
+      "area": "estantes",
+      "x": 26500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "even",
+      "number": 10
+    },
+    {
+      "id": "A05-11",
+      "type": "rack",
+      "area": "estantes",
+      "x": 22500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "odd",
+      "number": 11
+    },
+    {
+      "id": "A05-12",
+      "type": "rack",
+      "area": "estantes",
+      "x": 26500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "even",
+      "number": 12
+    },
+    {
+      "id": "A05-13",
+      "type": "rack",
+      "area": "estantes",
+      "x": 22500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "odd",
+      "number": 13
+    },
+    {
+      "id": "A05-14",
+      "type": "rack",
+      "area": "estantes",
+      "x": 26500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A05"
+        }
+      ],
+      "side": "even",
+      "number": 14
+    },
+    {
+      "id": "A06-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 27500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A06-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 31500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A06-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 27500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A06-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 31500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A06-05",
+      "type": "rack",
+      "area": "estantes",
+      "x": 27500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "odd",
+      "number": 5
+    },
+    {
+      "id": "A06-06",
+      "type": "rack",
+      "area": "estantes",
+      "x": 31500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "even",
+      "number": 6
+    },
+    {
+      "id": "A06-07",
+      "type": "rack",
+      "area": "estantes",
+      "x": 27500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "odd",
+      "number": 7
+    },
+    {
+      "id": "A06-08",
+      "type": "rack",
+      "area": "estantes",
+      "x": 31500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "even",
+      "number": 8
+    },
+    {
+      "id": "A06-09",
+      "type": "rack",
+      "area": "estantes",
+      "x": 27500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "odd",
+      "number": 9
+    },
+    {
+      "id": "A06-10",
+      "type": "rack",
+      "area": "estantes",
+      "x": 31500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "even",
+      "number": 10
+    },
+    {
+      "id": "A06-11",
+      "type": "rack",
+      "area": "estantes",
+      "x": 27500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "odd",
+      "number": 11
+    },
+    {
+      "id": "A06-12",
+      "type": "rack",
+      "area": "estantes",
+      "x": 31500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "even",
+      "number": 12
+    },
+    {
+      "id": "A06-13",
+      "type": "rack",
+      "area": "estantes",
+      "x": 27500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "odd",
+      "number": 13
+    },
+    {
+      "id": "A06-14",
+      "type": "rack",
+      "area": "estantes",
+      "x": 31500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A06"
+        }
+      ],
+      "side": "even",
+      "number": 14
+    },
+    {
+      "id": "A07-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 32500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A07-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 36500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A07-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 32500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A07-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 36500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A07-05",
+      "type": "rack",
+      "area": "estantes",
+      "x": 32500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "odd",
+      "number": 5
+    },
+    {
+      "id": "A07-06",
+      "type": "rack",
+      "area": "estantes",
+      "x": 36500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "even",
+      "number": 6
+    },
+    {
+      "id": "A07-07",
+      "type": "rack",
+      "area": "estantes",
+      "x": 32500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "odd",
+      "number": 7
+    },
+    {
+      "id": "A07-08",
+      "type": "rack",
+      "area": "estantes",
+      "x": 36500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "even",
+      "number": 8
+    },
+    {
+      "id": "A07-09",
+      "type": "rack",
+      "area": "estantes",
+      "x": 32500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "odd",
+      "number": 9
+    },
+    {
+      "id": "A07-10",
+      "type": "rack",
+      "area": "estantes",
+      "x": 36500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "even",
+      "number": 10
+    },
+    {
+      "id": "A07-11",
+      "type": "rack",
+      "area": "estantes",
+      "x": 32500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "odd",
+      "number": 11
+    },
+    {
+      "id": "A07-12",
+      "type": "rack",
+      "area": "estantes",
+      "x": 36500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "even",
+      "number": 12
+    },
+    {
+      "id": "A07-13",
+      "type": "rack",
+      "area": "estantes",
+      "x": 32500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "odd",
+      "number": 13
+    },
+    {
+      "id": "A07-14",
+      "type": "rack",
+      "area": "estantes",
+      "x": 36500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A07"
+        }
+      ],
+      "side": "even",
+      "number": 14
+    },
+    {
+      "id": "A08-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 37500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A08-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 41500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A08-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 37500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A08-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 41500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A08-05",
+      "type": "rack",
+      "area": "estantes",
+      "x": 37500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "odd",
+      "number": 5
+    },
+    {
+      "id": "A08-06",
+      "type": "rack",
+      "area": "estantes",
+      "x": 41500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "even",
+      "number": 6
+    },
+    {
+      "id": "A08-07",
+      "type": "rack",
+      "area": "estantes",
+      "x": 37500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "odd",
+      "number": 7
+    },
+    {
+      "id": "A08-08",
+      "type": "rack",
+      "area": "estantes",
+      "x": 41500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "even",
+      "number": 8
+    },
+    {
+      "id": "A08-09",
+      "type": "rack",
+      "area": "estantes",
+      "x": 37500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "odd",
+      "number": 9
+    },
+    {
+      "id": "A08-10",
+      "type": "rack",
+      "area": "estantes",
+      "x": 41500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "even",
+      "number": 10
+    },
+    {
+      "id": "A08-11",
+      "type": "rack",
+      "area": "estantes",
+      "x": 37500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "odd",
+      "number": 11
+    },
+    {
+      "id": "A08-12",
+      "type": "rack",
+      "area": "estantes",
+      "x": 41500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "even",
+      "number": 12
+    },
+    {
+      "id": "A08-13",
+      "type": "rack",
+      "area": "estantes",
+      "x": 37500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "odd",
+      "number": 13
+    },
+    {
+      "id": "A08-14",
+      "type": "rack",
+      "area": "estantes",
+      "x": 41500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A08"
+        }
+      ],
+      "side": "even",
+      "number": 14
+    },
+    {
+      "id": "A09-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 42500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A09-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 46500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A09-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 42500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A09-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 46500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A09-05",
+      "type": "rack",
+      "area": "estantes",
+      "x": 42500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "odd",
+      "number": 5
+    },
+    {
+      "id": "A09-06",
+      "type": "rack",
+      "area": "estantes",
+      "x": 46500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "even",
+      "number": 6
+    },
+    {
+      "id": "A09-07",
+      "type": "rack",
+      "area": "estantes",
+      "x": 42500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "odd",
+      "number": 7
+    },
+    {
+      "id": "A09-08",
+      "type": "rack",
+      "area": "estantes",
+      "x": 46500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "even",
+      "number": 8
+    },
+    {
+      "id": "A09-09",
+      "type": "rack",
+      "area": "estantes",
+      "x": 42500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "odd",
+      "number": 9
+    },
+    {
+      "id": "A09-10",
+      "type": "rack",
+      "area": "estantes",
+      "x": 46500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "even",
+      "number": 10
+    },
+    {
+      "id": "A09-11",
+      "type": "rack",
+      "area": "estantes",
+      "x": 42500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "odd",
+      "number": 11
+    },
+    {
+      "id": "A09-12",
+      "type": "rack",
+      "area": "estantes",
+      "x": 46500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "even",
+      "number": 12
+    },
+    {
+      "id": "A09-13",
+      "type": "rack",
+      "area": "estantes",
+      "x": 42500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "odd",
+      "number": 13
+    },
+    {
+      "id": "A09-14",
+      "type": "rack",
+      "area": "estantes",
+      "x": 46500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A09"
+        }
+      ],
+      "side": "even",
+      "number": 14
+    },
+    {
+      "id": "A10-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 47500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A10-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 51500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A10-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 47500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A10-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 51500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A10-05",
+      "type": "rack",
+      "area": "estantes",
+      "x": 47500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "odd",
+      "number": 5
+    },
+    {
+      "id": "A10-06",
+      "type": "rack",
+      "area": "estantes",
+      "x": 51500,
+      "y": 6900,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "even",
+      "number": 6
+    },
+    {
+      "id": "A10-07",
+      "type": "rack",
+      "area": "estantes",
+      "x": 47500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "odd",
+      "number": 7
+    },
+    {
+      "id": "A10-08",
+      "type": "rack",
+      "area": "estantes",
+      "x": 51500,
+      "y": 9600,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "even",
+      "number": 8
+    },
+    {
+      "id": "A10-09",
+      "type": "rack",
+      "area": "estantes",
+      "x": 47500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "odd",
+      "number": 9
+    },
+    {
+      "id": "A10-10",
+      "type": "rack",
+      "area": "estantes",
+      "x": 51500,
+      "y": 12300,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "even",
+      "number": 10
+    },
+    {
+      "id": "A10-11",
+      "type": "rack",
+      "area": "estantes",
+      "x": 47500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "odd",
+      "number": 11
+    },
+    {
+      "id": "A10-12",
+      "type": "rack",
+      "area": "estantes",
+      "x": 51500,
+      "y": 15000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "even",
+      "number": 12
+    },
+    {
+      "id": "A10-13",
+      "type": "rack",
+      "area": "estantes",
+      "x": 47500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "odd",
+      "number": 13
+    },
+    {
+      "id": "A10-14",
+      "type": "rack",
+      "area": "estantes",
+      "x": 51500,
+      "y": 17700,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A10"
+        }
+      ],
+      "side": "even",
+      "number": 14
+    }
+  ],
+  "areas": [
+    {
+      "id": "estantes",
+      "fill": "rack-first-fit"
+    }
+  ],
+  "route": {
+    "policy": "shortest",
+    "entry": "H00",
+    "exit": "H00"
+  },
+  "fixedCosts": [
+    {
+      "id": "zona-especial",
+      "skuFlag": "especial",
+      "costMm": 15000
+    }
+  ]
+}

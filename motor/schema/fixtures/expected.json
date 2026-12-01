@@ -1,0 +1,472 @@
+{
+  "area_andar_diferente": [
+    [
+      "area.mixed_bin_size",
+      "/areas/1"
+    ]
+  ],
+  "area_campos_proibidos": [
+    [
+      "area.dispatch_forbidden",
+      "/areas/0/dispatch"
+    ],
+    [
+      "area.regions_forbidden",
+      "/areas/0/regions"
+    ]
+  ],
+  "area_classe_repetida": [
+    [
+      "area.class_conflict",
+      "/areas/1"
+    ]
+  ],
+  "area_duas_classes": [
+    [
+      "area.multiclass",
+      "/areas/1"
+    ]
+  ],
+  "area_duas_estantes": [
+    [
+      "area.multiple_rack",
+      "/areas/1"
+    ]
+  ],
+  "area_regiao_vazia": [
+    [
+      "area.region_empty",
+      "/areas/1/regions/3"
+    ]
+  ],
+  "area_sem_regioes": [
+    [
+      "area.regions_missing",
+      "/areas/1"
+    ]
+  ],
+  "area_vazia": [
+    [
+      "area.empty",
+      "/areas/1"
+    ]
+  ],
+  "aresta_atravessa_container": [
+    [
+      "edge.crosses_container",
+      "/edges/4"
+    ]
+  ],
+  "capacidade_ausente": [
+    [
+      "capacity.missing",
+      "/containers/3/type"
+    ]
+  ],
+  "container_sobreposto": [
+    [
+      "container.overlap",
+      "/containers/4"
+    ]
+  ],
+  "excursao_sem_host": [
+    [
+      "edge.host_missing",
+      "/edges/8"
+    ],
+    [
+      "edge.length_missing",
+      "/edges/9"
+    ]
+  ],
+  "host_ciclo": [
+    [
+      "edge.host_invalid",
+      "/edges/8/host"
+    ],
+    [
+      "edge.host_invalid",
+      "/edges/9/host"
+    ]
+  ],
+  "host_proibido": [
+    [
+      "edge.host_forbidden",
+      "/edges/0/host"
+    ]
+  ],
+  "id_duplicado": [
+    [
+      "id.duplicate",
+      "/containers/1/id"
+    ],
+    [
+      "id.duplicate",
+      "/nodes/2/id"
+    ],
+    [
+      "id.duplicate",
+      "/placement/ports/1"
+    ]
+  ],
+  "inalcancavel_desligado": [
+    [
+      "container.unreachable",
+      "/containers/0"
+    ]
+  ],
+  "inalcancavel_fora_da_rota": [
+    [
+      "container.unreachable",
+      "/containers/12"
+    ]
+  ],
+  "inalcancavel_sentido": [
+    [
+      "container.unreachable",
+      "/containers/0"
+    ]
+  ],
+  "json_aninhado": [
+    [
+      "json.invalid",
+      ""
+    ]
+  ],
+  "json_nan": [
+    [
+      "json.invalid",
+      ""
+    ]
+  ],
+  "json_truncado": [
+    [
+      "json.invalid",
+      ""
+    ]
+  ],
+  "numero_extensao": [
+    [
+      "number.not_integer",
+      "/x-peso"
+    ],
+    [
+      "number.out_of_range",
+      "/meta/x-grande/0"
+    ],
+    [
+      "number.out_of_range",
+      "/nodes/0/x"
+    ]
+  ],
+  "placement_acima_do_maximo": [
+    [
+      "placement.over_max",
+      "/placement/preview"
+    ]
+  ],
+  "placement_aridade": [
+    [
+      "placement.arity",
+      "/placement/comparisons/0/positions"
+    ],
+    [
+      "placement.arity",
+      "/placement/preview"
+    ]
+  ],
+  "placement_comprimento_em_excursao": [
+    [
+      "placement.length_invalid",
+      "/placement/positions/0/lengths/0/edge"
+    ]
+  ],
+  "placement_pequeno": [
+    [
+      "placement.too_small",
+      "/placement"
+    ]
+  ],
+  "placement_retirada_invalida": [
+    [
+      "placement.removes_invalid",
+      "/placement/positions/0/removes/0"
+    ],
+    [
+      "placement.removes_invalid",
+      "/placement/positions/1/removes/1"
+    ]
+  ],
+  "placement_retiradas_curtas": [
+    [
+      "placement.removes_short",
+      "/placement/positions/0/removes"
+    ]
+  ],
+  "placement_total_varia": [
+    [
+      "placement.slots_vary",
+      "/placement"
+    ]
+  ],
+  "posicao_em_excursao": [
+    [
+      "edge.host_invalid",
+      "/placement/positions/0/edge"
+    ]
+  ],
+  "raiz_lista": [
+    [
+      "schema.type",
+      ""
+    ]
+  ],
+  "ref_aresta_solta": [
+    [
+      "ref.missing",
+      "/edges/0/to"
+    ],
+    [
+      "ref.missing",
+      "/route/exit"
+    ]
+  ],
+  "ref_container": [
+    [
+      "ref.missing",
+      "/containers/0/type"
+    ],
+    [
+      "ref.missing",
+      "/containers/1/area"
+    ],
+    [
+      "ref.missing",
+      "/containers/2/access/0/edge"
+    ],
+    [
+      "ref.missing",
+      "/route/aisles/0"
+    ],
+    [
+      "ref.missing",
+      "/route/crossings/1"
+    ]
+  ],
+  "ref_placement": [
+    [
+      "ref.missing",
+      "/edges/8/host"
+    ],
+    [
+      "ref.missing",
+      "/placement/comparisons/0/positions/1"
+    ],
+    [
+      "ref.missing",
+      "/placement/positions/0/edge"
+    ],
+    [
+      "ref.missing",
+      "/placement/positions/0/lengths/0/edge"
+    ],
+    [
+      "ref.missing",
+      "/placement/positions/0/removes/1"
+    ],
+    [
+      "ref.missing",
+      "/placement/preview/0"
+    ]
+  ],
+  "regiao_acesso_misto": [
+    [
+      "region.mixed_access",
+      "/containers/7/access"
+    ]
+  ],
+  "regiao_invalida": [
+    [
+      "container.region_invalid",
+      "/containers/0/region"
+    ],
+    [
+      "container.region_invalid",
+      "/containers/6"
+    ]
+  ],
+  "rota_comprimento_por_posicao": [
+    [
+      "route.aisle_lengths",
+      "/placement/positions/0/lengths/0/edge"
+    ]
+  ],
+  "rota_comprimentos": [
+    [
+      "route.aisle_lengths",
+      "/route/aisles/1"
+    ]
+  ],
+  "rota_dois_acessos": [
+    [
+      "route.multiple_access",
+      "/containers/0/access"
+    ]
+  ],
+  "rota_estante_em_porta": [
+    [
+      "route.rack_access",
+      "/containers/0/access"
+    ]
+  ],
+  "rota_estante_fora_de_rua": [
+    [
+      "route.rack_access",
+      "/containers/0/access"
+    ]
+  ],
+  "rota_quantidades": [
+    [
+      "route.aisle_count",
+      "/route/crossings"
+    ]
+  ],
+  "rota_sem_campos": [
+    [
+      "route.field_missing",
+      "/route/crossings"
+    ],
+    [
+      "route.field_missing",
+      "/route/lastAisleEven"
+    ]
+  ],
+  "rota_sem_corredor_fundo": [
+    [
+      "route.back_corridor_missing",
+      "/route/aisles/1"
+    ]
+  ],
+  "rota_tipos_errados": [
+    [
+      "route.aisle_invalid",
+      "/route/aisles/1"
+    ],
+    [
+      "route.crossing_invalid",
+      "/route/crossings/1"
+    ]
+  ],
+  "rotulo_ausente_e_repetido": [
+    [
+      "container.label_duplicate",
+      "/containers/3/number"
+    ],
+    [
+      "container.label_missing",
+      "/containers/0"
+    ]
+  ],
+  "saida_inalcancavel": [
+    [
+      "route.exit_unreachable",
+      "/route/exit"
+    ]
+  ],
+  "schema_const": [
+    [
+      "schema.const",
+      "/format"
+    ]
+  ],
+  "schema_enum": [
+    [
+      "schema.enum",
+      "/areas/0/fill"
+    ],
+    [
+      "schema.enum",
+      "/containers/0/rotation"
+    ]
+  ],
+  "schema_extra": [
+    [
+      "schema.additionalProperties",
+      "/meta/a~1b"
+    ],
+    [
+      "schema.additionalProperties",
+      "/nodes/0/z"
+    ],
+    [
+      "schema.additionalProperties",
+      "/outra"
+    ]
+  ],
+  "schema_minimo": [
+    [
+      "schema.minimum",
+      "/containerTypes/0/capacity/PALLET/bins"
+    ],
+    [
+      "schema.minimum",
+      "/edges/0/lengthMm"
+    ]
+  ],
+  "schema_padrao": [
+    [
+      "schema.pattern",
+      "/nodes/0/id"
+    ],
+    [
+      "schema.pattern",
+      "/version"
+    ]
+  ],
+  "schema_padrao_fim_de_linha": [
+    [
+      "schema.pattern",
+      "/nodes/0/id"
+    ]
+  ],
+  "schema_required": [
+    [
+      "schema.required",
+      "/nodes/0/y"
+    ],
+    [
+      "schema.required",
+      "/route"
+    ]
+  ],
+  "schema_tipo": [
+    [
+      "schema.type",
+      "/edges/0/direction"
+    ],
+    [
+      "schema.type",
+      "/nodes/0/x"
+    ],
+    [
+      "schema.type",
+      "/nodes/1/x"
+    ]
+  ],
+  "schema_vazios": [
+    [
+      "schema.minItems",
+      "/containers/0/access"
+    ],
+    [
+      "schema.minProperties",
+      "/containerTypes/0/capacity"
+    ]
+  ],
+  "versao_maior": [
+    [
+      "version.unsupported",
+      "/version"
+    ]
+  ]
+}

@@ -1,0 +1,343 @@
+{
+  "format": "picking-graph",
+  "version": "2.0",
+  "meta": {
+    "name": "Fluxo inventado",
+    "geometry": "synthetic"
+  },
+  "nodes": [
+    {
+      "id": "H0",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "H1",
+      "x": 3000,
+      "y": 0
+    },
+    {
+      "id": "F1",
+      "x": 3000,
+      "y": 5000
+    },
+    {
+      "id": "H2",
+      "x": 6000,
+      "y": 0
+    },
+    {
+      "id": "F2",
+      "x": 6000,
+      "y": 5000
+    },
+    {
+      "id": "H3",
+      "x": 9000,
+      "y": 0
+    },
+    {
+      "id": "F3",
+      "x": 9000,
+      "y": 5000
+    },
+    {
+      "id": "N1",
+      "x": 3000,
+      "y": -4000
+    }
+  ],
+  "edges": [
+    {
+      "id": "X1",
+      "kind": "cross",
+      "from": "H0",
+      "to": "H1",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "X2",
+      "kind": "cross",
+      "from": "H1",
+      "to": "H2",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "X3",
+      "kind": "cross",
+      "from": "H2",
+      "to": "H3",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "A1",
+      "kind": "aisle",
+      "from": "H1",
+      "to": "F1",
+      "direction": "both",
+      "lengthMm": 5000
+    },
+    {
+      "id": "A2",
+      "kind": "aisle",
+      "from": "H2",
+      "to": "F2",
+      "direction": "both",
+      "lengthMm": 5000
+    },
+    {
+      "id": "A3",
+      "kind": "aisle",
+      "from": "H3",
+      "to": "F3",
+      "direction": "both",
+      "lengthMm": 5000
+    },
+    {
+      "id": "ZONA_2",
+      "kind": "excursion",
+      "from": "N1",
+      "to": "N1",
+      "direction": "both",
+      "lengthMm": 7500,
+      "host": "P1"
+    },
+    {
+      "id": "ZONA_3",
+      "kind": "excursion",
+      "from": "N1",
+      "to": "N1",
+      "direction": "both",
+      "lengthMm": 7500,
+      "host": "P1"
+    }
+  ],
+  "containerTypes": [
+    {
+      "id": "rack",
+      "lengthMm": 2500,
+      "depthMm": 900,
+      "capacity": {
+        "PALLET": {
+          "bins": 1,
+          "binSize": 3
+        },
+        "PRATELEIRA": {
+          "bins": 2,
+          "binSize": 4
+        }
+      }
+    },
+    {
+      "id": "bloco",
+      "lengthMm": 1200,
+      "depthMm": 600,
+      "capacity": {
+        "CAIXA": {
+          "bins": 2,
+          "binSize": 3
+        }
+      }
+    }
+  ],
+  "containers": [
+    {
+      "id": "A1-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 1100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A1"
+        }
+      ],
+      "side": "single",
+      "number": 1,
+      "region": "ZONA_1"
+    },
+    {
+      "id": "A1-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 1100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A1"
+        }
+      ],
+      "side": "single",
+      "number": 2
+    },
+    {
+      "id": "A2-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 4100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A2"
+        }
+      ],
+      "side": "single",
+      "number": 1
+    },
+    {
+      "id": "A2-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 4100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A2"
+        }
+      ],
+      "side": "single",
+      "number": 2
+    },
+    {
+      "id": "A3-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A3"
+        }
+      ],
+      "side": "single",
+      "number": 1
+    },
+    {
+      "id": "A3-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A3"
+        }
+      ],
+      "side": "single",
+      "number": 2
+    },
+    {
+      "id": "ZONA_1-01",
+      "type": "bloco",
+      "area": "fluxo",
+      "x": 3200,
+      "y": -2000,
+      "rotation": 0,
+      "access": [
+        {
+          "edge": "P1"
+        }
+      ],
+      "region": "NAO"
+    },
+    {
+      "id": "ZONA_2-01",
+      "type": "bloco",
+      "area": "fluxo",
+      "x": 3200,
+      "y": -3000,
+      "rotation": 0,
+      "access": [
+        {
+          "edge": "ZONA_2"
+        }
+      ],
+      "region": "ZONA_2"
+    },
+    {
+      "id": "ZONA_3-01",
+      "type": "bloco",
+      "area": "fluxo",
+      "x": 3200,
+      "y": -4000,
+      "rotation": 0,
+      "access": [
+        {
+          "edge": "ZONA_3"
+        }
+      ],
+      "region": "ZONA_3"
+    }
+  ],
+  "areas": [
+    {
+      "id": "estantes",
+      "fill": "rack-first-fit"
+    },
+    {
+      "id": "fluxo",
+      "fill": "position-next-fit",
+      "regions": [
+        "ZONA_2",
+        "ZONA_3"
+      ]
+    }
+  ],
+  "placement": {
+    "id": "fluxo",
+    "ports": [
+      "P1"
+    ],
+    "maxPerPosition": 1,
+    "positions": [
+      {
+        "id": "G1",
+        "edge": "X2",
+        "lengths": [
+          {
+            "edge": "X2",
+            "lengthMm": 7000
+          }
+        ]
+      },
+      {
+        "id": "G2",
+        "edge": "X3",
+        "lengths": [
+          {
+            "edge": "X3",
+            "lengthMm": 7000
+          }
+        ]
+      }
+    ],
+    "preview": [
+      "G1"
+    ]
+  },
+  "route": {
+    "policy": "serpentine",
+    "entry": "H0",
+    "exit": "H3",
+    "aisles": [
+      "A1",
+      "A2",
+      "A3"
+    ],
+    "crossings": [
+      "X1",
+      "X2",
+      "X3"
+    ],
+    "lastAisleEven": false
+  }
+}

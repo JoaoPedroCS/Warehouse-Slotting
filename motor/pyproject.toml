@@ -1,0 +1,28 @@
+[project]
+name = "picking"
+version = "0.0.0"
+requires-python = ">=3.14"
+dependencies = [
+    "numpy==2.5.5",
+    "pandas==3.1.1",
+    "openpyxl==3.1.5",
+    "jsonschema==4.26.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "uv==0.13.9",
+]
+
+[tool.uv]
+package = false
+python-downloads = "never"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+cache_dir = "/tmp/pytest-cache-picking"
+addopts = ["-ra", "--import-mode=importlib"]
+strict = true
+filterwarnings = ["error"]

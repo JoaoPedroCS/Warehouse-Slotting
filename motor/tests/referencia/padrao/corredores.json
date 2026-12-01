@@ -1,0 +1,138 @@
+{
+  "formato": 2,
+  "layout": "corredores",
+  "metricas": {
+    "grafo": {
+      "nome": "Galpão Padrão — Corredores",
+      "versao": "2.0",
+      "sha256": "a349b08c5dfd9188609f502152bcbc861027314e4ea7fef66816277d70d2d984"
+    },
+    "parametros": {
+      "modelo": "busca_local",
+      "iteracoes": 500,
+      "semente": 1
+    },
+    "iteracoes_executadas": 500,
+    "entrada": {
+      "skus": 3000,
+      "skus_sem_tipo": 0,
+      "skus_sem_pedido": 310,
+      "pedidos_filtrados": 20000,
+      "pedidos_com_sku": 20000,
+      "pares_pedido_sku": 79134,
+      "arquivos_de_pedidos": [
+        "padrao.csv"
+      ]
+    },
+    "distancias_m": {
+      "ingenuo": 129.32313,
+      "guloso": 73.86744999999999,
+      "final": 73.80122999999999
+    },
+    "pedidos_ativos": 20000,
+    "candidata_ingenua": [],
+    "candidata_gulosa": [],
+    "candidata_final": [],
+    "ranking_guloso": [
+      {
+        "posicoes": [],
+        "distancia_m": 73.86744999999999
+      }
+    ],
+    "ranking_final": [
+      {
+        "posicoes": [],
+        "distancia_m": 73.80122999999999
+      }
+    ],
+    "comparacao": [],
+    "componentes_m": {
+      "ruas": 49.25748,
+      "travessias": 21.5715,
+      "excursoes": {},
+      "custos_fixos": {
+        "zona-especial": 2.97225
+      }
+    },
+    "pedidos_que_tocam": {
+      "regioes": {},
+      "excursoes": {},
+      "custos_fixos": {
+        "zona-especial": 3963
+      }
+    },
+    "ocupacao": {
+      "longarinas": {
+        "usadas": 112,
+        "disponiveis": 140,
+        "por_rua": [
+          {
+            "rua": 1,
+            "usadas": 14,
+            "disponiveis": 14
+          },
+          {
+            "rua": 2,
+            "usadas": 14,
+            "disponiveis": 14
+          },
+          {
+            "rua": 3,
+            "usadas": 14,
+            "disponiveis": 14
+          },
+          {
+            "rua": 4,
+            "usadas": 14,
+            "disponiveis": 14
+          },
+          {
+            "rua": 5,
+            "usadas": 14,
+            "disponiveis": 14
+          },
+          {
+            "rua": 6,
+            "usadas": 14,
+            "disponiveis": 14
+          },
+          {
+            "rua": 7,
+            "usadas": 14,
+            "disponiveis": 14
+          },
+          {
+            "rua": 8,
+            "usadas": 14,
+            "disponiveis": 14
+          },
+          {
+            "rua": 9,
+            "usadas": 0,
+            "disponiveis": 14
+          },
+          {
+            "rua": 10,
+            "usadas": 0,
+            "disponiveis": 14
+          }
+        ],
+        "retiradas": []
+      },
+      "areas": {},
+      "regioes": {}
+    },
+    "cobertura": {
+      "skus_no_layout": 2691,
+      "skus_em_custo_fixo": 309,
+      "skus_sobra": 0,
+      "sobra_por_classe": {},
+      "skus_sem_area": 0,
+      "pedidos_sem_sku_alocado": 0,
+      "pct_pares_pedido_sku_atendidos": 100.0
+    },
+    "avisos": []
+  },
+  "enderecamento_sha256": "5baee569bea6ed40551f7ad1bb95e19d7c66b5f392abb63c1a26a567af47c1df",
+  "enderecamento_linhas": 3000
+}

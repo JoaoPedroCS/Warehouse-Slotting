@@ -1,0 +1,118 @@
+{
+  "format": "picking-graph",
+  "version": "2.0",
+  "meta": {
+    "name": "Livre inventado",
+    "geometry": "synthetic",
+    "source": "mão",
+    "exportedWithErrors": true
+  },
+  "nodes": [
+    {
+      "id": "E",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "N1",
+      "x": 4000,
+      "y": 0
+    },
+    {
+      "id": "N2",
+      "x": 4000,
+      "y": 3000
+    },
+    {
+      "id": "N3",
+      "x": 0,
+      "y": 3000
+    }
+  ],
+  "edges": [
+    {
+      "id": "L1",
+      "kind": "link",
+      "from": "E",
+      "to": "N1",
+      "direction": "forward"
+    },
+    {
+      "id": "L2",
+      "kind": "aisle",
+      "from": "N1",
+      "to": "N2",
+      "direction": "forward"
+    },
+    {
+      "id": "L3",
+      "kind": "link",
+      "from": "N2",
+      "to": "N3",
+      "direction": "forward",
+      "lengthMm": 4500
+    },
+    {
+      "id": "L4",
+      "kind": "aisle",
+      "from": "N3",
+      "to": "E",
+      "direction": "forward"
+    }
+  ],
+  "containerTypes": [
+    {
+      "id": "bloco",
+      "lengthMm": 1200,
+      "depthMm": 600,
+      "capacity": {
+        "CAIXA": {
+          "bins": 2,
+          "binSize": 3
+        }
+      }
+    }
+  ],
+  "containers": [
+    {
+      "id": "C1",
+      "type": "bloco",
+      "area": "caixas",
+      "x": 4100,
+      "y": 500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "L2"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "type": "bloco",
+      "area": "caixas",
+      "x": 1000,
+      "y": 1000,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "L2"
+        },
+        {
+          "edge": "L4"
+        }
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "id": "caixas",
+      "fill": "bin-first-fit"
+    }
+  ],
+  "route": {
+    "policy": "shortest",
+    "entry": "E",
+    "exit": "E"
+  }
+}

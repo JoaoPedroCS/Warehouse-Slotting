@@ -1,0 +1,18 @@
+.venv/
+motor/.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.claude/
+visual/dist/
+.env
+# saídas do motor e plantas locais
+resultados/
+galpoes/**/resultados/
+galpoes/**/*.svg
+# planejamento e blocklist privada: só local, fora do git
+.planning/
+.privacy-blocklist.local
+*.blocklist

@@ -1,0 +1,171 @@
+{
+  "format": "picking-graph",
+  "version": "2.0",
+  "meta": {
+    "name": "Mínimo inventado",
+    "geometry": "synthetic"
+  },
+  "nodes": [
+    {
+      "id": "H0",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "H1",
+      "x": 3000,
+      "y": 0
+    },
+    {
+      "id": "F1",
+      "x": 3000,
+      "y": 5000
+    },
+    {
+      "id": "H2",
+      "x": 6000,
+      "y": 0
+    },
+    {
+      "id": "F2",
+      "x": 6000,
+      "y": 5000
+    }
+  ],
+  "edges": [
+    {
+      "id": "X1",
+      "kind": "cross",
+      "from": "H0",
+      "to": "H1",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "X2",
+      "kind": "cross",
+      "from": "H1",
+      "to": "H2",
+      "direction": "both",
+      "lengthMm": 3000
+    },
+    {
+      "id": "A1",
+      "kind": "aisle",
+      "from": "H1",
+      "to": "F1",
+      "direction": "both",
+      "lengthMm": 5000
+    },
+    {
+      "id": "A2",
+      "kind": "aisle",
+      "from": "H2",
+      "to": "F2",
+      "direction": "both",
+      "lengthMm": 5000
+    }
+  ],
+  "containerTypes": [
+    {
+      "id": "rack",
+      "lengthMm": 2500,
+      "depthMm": 900,
+      "capacity": {
+        "PALLET": {
+          "bins": 1,
+          "binSize": 3
+        },
+        "PRATELEIRA": {
+          "bins": 2,
+          "binSize": 4
+        }
+      }
+    }
+  ],
+  "containers": [
+    {
+      "id": "A1-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 1100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A1"
+        },
+        {
+          "edge": "A2"
+        }
+      ],
+      "side": "single",
+      "number": 1
+    },
+    {
+      "id": "A1-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 1100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A1"
+        }
+      ],
+      "side": "single",
+      "number": 2
+    },
+    {
+      "id": "A2-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 4100,
+      "y": 0,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A2"
+        }
+      ],
+      "side": "single",
+      "number": 1
+    },
+    {
+      "id": "A2-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 4100,
+      "y": 2500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A2"
+        }
+      ],
+      "side": "single",
+      "number": 2
+    }
+  ],
+  "areas": [
+    {
+      "id": "estantes",
+      "fill": "rack-first-fit"
+    }
+  ],
+  "route": {
+    "policy": "serpentine",
+    "entry": "H0",
+    "exit": "H2",
+    "aisles": [
+      "A1",
+      "A2"
+    ],
+    "crossings": [
+      "X1",
+      "X2"
+    ],
+    "lastAisleEven": false
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:picking:graph-schema:2.0.0",
+  "$comment": "Forma do arquivo. As regras que o JSON Schema não alcança estão em motor/schema/grafo.md.",
+  "type": "object",
+  "properties": {
+    "format": { "const": "picking-graph" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "meta": { "$ref": "#/$defs/meta" },
+    "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/node" } },
+    "edges": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/edge" } },
+    "containerTypes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/containerType" } },
+    "containers": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/container" } },
+    "areas": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/area" } },
+    "placement": { "$ref": "#/$defs/placement" },
+    "route": { "$ref": "#/$defs/route" },
+    "fixedCosts": { "type": "array", "items": { "$ref": "#/$defs/fixedCost" } }
+  },
+  "required": ["format", "version", "meta", "nodes", "edges", "containerTypes", "containers", "areas", "route"],
+  "patternProperties": { "^x-": true },
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+    "coordinate": { "type": "integer" },
+    "length": { "type": "integer", "minimum": 1 },
+    "count": { "type": "integer", "minimum": 1 },
+    "idList": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "geometry": { "type": "string", "enum": ["measured", "synthetic"] },
+        "source": { "type": "string" },
+        "exportedWithErrors": { "type": "boolean" }
+      },
+      "required": ["name", "geometry"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "node": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "x": { "$ref": "#/$defs/coordinate" },
+        "y": { "$ref": "#/$defs/coordinate" }
+      },
+      "required": ["id", "x", "y"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "edge": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "type": "string", "enum": ["aisle", "cross", "link", "excursion"] },
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "direction": { "type": "string", "enum": ["both", "forward"] },
+        "lengthMm": { "$ref": "#/$defs/length" },
+        "host": { "$ref": "#/$defs/id" }
+      },
+      "required": ["id", "kind", "from", "to", "direction"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "binCapacity": {
+      "type": "object",
+      "properties": {
+        "bins": { "$ref": "#/$defs/count" },
+        "binSize": { "$ref": "#/$defs/count" }
+      },
+      "required": ["bins", "binSize"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "containerType": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "lengthMm": { "$ref": "#/$defs/length" },
+        "depthMm": { "$ref": "#/$defs/length" },
+        "capacity": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/binCapacity" } }
+      },
+      "required": ["id", "lengthMm", "depthMm", "capacity"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "access": {
+      "type": "object",
+      "properties": { "edge": { "$ref": "#/$defs/id" } },
+      "required": ["edge"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "container": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "$ref": "#/$defs/id" },
+        "area": { "$ref": "#/$defs/id" },
+        "x": { "$ref": "#/$defs/coordinate" },
+        "y": { "$ref": "#/$defs/coordinate" },
+        "rotation": { "type": "integer", "enum": [0, 90, 180, 270] },
+        "access": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/access" } },
+        "side": { "type": "string", "enum": ["odd", "even", "single"] },
+        "number": { "$ref": "#/$defs/count" },
+        "region": { "$ref": "#/$defs/id" }
+      },
+      "required": ["id", "type", "area", "x", "y", "rotation", "access"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "area": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "fill": { "type": "string", "enum": ["rack-first-fit", "bin-first-fit", "position-next-fit"] },
+        "dispatch": { "type": "string", "enum": ["round-robin"] },
+        "regions": { "$ref": "#/$defs/idList" }
+      },
+      "required": ["id", "fill"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "lengthOverride": {
+      "type": "object",
+      "properties": {
+        "edge": { "$ref": "#/$defs/id" },
+        "lengthMm": { "$ref": "#/$defs/length" }
+      },
+      "required": ["edge", "lengthMm"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "position": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "edge": { "$ref": "#/$defs/id" },
+        "lengths": { "type": "array", "items": { "$ref": "#/$defs/lengthOverride" } },
+        "removes": { "$ref": "#/$defs/idList" }
+      },
+      "required": ["id", "edge"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "comparison": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "positions": { "$ref": "#/$defs/idList" }
+      },
+      "required": ["name", "positions"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "placement": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "ports": { "$ref": "#/$defs/idList" },
+        "maxPerPosition": { "$ref": "#/$defs/count" },
+        "positions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/position" } },
+        "preview": { "$ref": "#/$defs/idList" },
+        "comparisons": { "type": "array", "items": { "$ref": "#/$defs/comparison" } }
+      },
+      "required": ["id", "ports", "maxPerPosition", "positions", "preview"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "route": {
+      "type": "object",
+      "properties": {
+        "policy": { "type": "string", "enum": ["serpentine", "shortest"] },
+        "entry": { "$ref": "#/$defs/id" },
+        "exit": { "$ref": "#/$defs/id" },
+        "aisles": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/id" } },
+        "crossings": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/id" } },
+        "lastAisleEven": { "type": "boolean" }
+      },
+      "required": ["policy", "entry", "exit"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    },
+    "fixedCost": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "skuFlag": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+        "costMm": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["id", "skuFlag", "costMm"],
+      "patternProperties": { "^x-": true },
+      "additionalProperties": false
+    }
+  }
+}
