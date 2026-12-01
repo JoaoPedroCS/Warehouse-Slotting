@@ -396,7 +396,7 @@ def _corredores_dist(pedidos_skus):
         n, n, {"P1": 100, "P2": 10, "P3": 1, "ZE": 1}, (),
     )
     aloc = empacotar(doc, skus, {"P1": 100, "P2": 10, "P3": 1, "ZE": 1})
-    assert [l.skus for l in aloc.longarinas] == [["P1"], ["P2"], ["P3"]]
+    assert [lg.skus for lg in aloc.longarinas] == [["P1"], ["P2"], ["P3"]]
     av = rotas.construir_avaliador(doc, aloc, pedidos)
     return av.fixar(()).distancias_mm(np.array([1, 2, 10], dtype=np.int64)).tolist()
 

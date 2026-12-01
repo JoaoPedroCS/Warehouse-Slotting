@@ -110,3 +110,58 @@ def test_cli_listar_imprime_galpoes_dados_modelos(workspace, capsys):
     assert codigo == 0
     for esperado in ("demo", "base", "teste", "busca_local", "guloso"):
         assert esperado in out
+
+
+def test_cli_validar_layout_valido_texto_e_json(capsys):
+    valido = grafo.RAIZ_PROJETO / "galpoes" / "padrao" / "layouts" / "pequeno" / "layout.json"
+    assert cli.main(["--validar", str(valido)]) == 0
+    out_txt = capsys.readouterr().out
+    assert "válido:" in out_txt
+
+    assert cli.main(["--validar", str(valido), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["valido"] is True
+    assert payload["erros"] == []
+
+
+def test_cli_validar_layout_invalido_retorna_json_estruturado(capsys):
+    invalido = grafo.RAIZ_MOTOR / "schema" / "fixtures" / "invalid" / "id_duplicado.json"
+    assert cli.main(["--validar", str(invalido), "--json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["valido"] is False
+    assert any(e["codigo"] == "id.duplicate" and e["ponteiro"] == "/nodes/2/id" for e in payload["erros"])
+
+
+def test_cli_validar_arquivo_inexistente_falha(tmp_path, capsys):
+    ausente = tmp_path / "nao_existe.json"
+    assert cli.main(["--validar", str(ausente), "--json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["valido"] is False
+    assert payload["erros"][0]["codigo"] == "io.error"
+
+
+def test_cli_minimo_pedidos_permite_amostra_pequena(tmp_path, capsys):
+    gerar_dados(tmp_path, n_pedidos=40, n_skus=20, semente=9)
+    layout = tmp_path / "anel.json"
+    layout.write_text(grafo.canonico(carregar_fixture("anel")), encoding="utf-8")
+    saida_dir = tmp_path / "out"
+
+    # Sem --minimo-pedidos, falha com <= 1000 pedidos
+    assert cli.main([
+        "--grafo", str(layout),
+        "--skus", str(tmp_path / "skus.csv"),
+        "--pedidos", str(tmp_path / "pedidos.csv"),
+        "--saida", str(saida_dir),
+    ]) == 1
+    assert "1000" in capsys.readouterr().err
+
+    # Com --minimo-pedidos 10, roda com sucesso
+    assert cli.main([
+        "--grafo", str(layout),
+        "--skus", str(tmp_path / "skus.csv"),
+        "--pedidos", str(tmp_path / "pedidos.csv"),
+        "--saida", str(saida_dir),
+        "--minimo-pedidos", "10",
+        "--iteracoes", "10",
+    ]) == 0
+    assert (saida_dir / "metricas.json").is_file()

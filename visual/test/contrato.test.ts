@@ -97,7 +97,7 @@ if (TEM_MONOREPO) {
   });
 
   describe("layouts do galpão padrão", () => {
-    it.each(["corredores"])(
+    it.each(["corredores", "pequeno"])(
       "%s é válido e é regravado com os mesmos bytes",
       (nome) => {
         const bruto = bytes(`${RAIZ}galpoes/padrao/layouts/${nome}/layout.json`);

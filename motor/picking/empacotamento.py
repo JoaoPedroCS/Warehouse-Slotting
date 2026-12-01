@@ -71,7 +71,8 @@ def empacotar(documento, skus, penetracao):
 
 def _longarinas(alocacao, documento, area, membros, tipos, capacidades, fila, skus, penetracao):
     """First-fit por densidade; o andar não é cruzado e cada longarina serve a uma classe."""
-    pen = lambda s: penetracao.get(s, 0)
+    def pen(s):
+        return penetracao.get(s, 0)
     posicoes = {classe: v["bins"] * v["binSize"] for classe, v in capacidades.items()}
     retiradas = grafo.retiradas(documento, grafo.primeira_candidata(documento))   # o total não varia
     vagas = len(membros) - len(retiradas)

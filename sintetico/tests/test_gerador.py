@@ -13,8 +13,9 @@ RAIZ = Path(__file__).resolve().parents[2]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-from picking import dados  # noqa: E402
 from sintetico import gerar  # noqa: E402
+
+from picking import dados  # noqa: E402
 
 SKUS_VERSIONADO = RAIZ / "galpoes" / "padrao" / "skus.csv"
 PEDIDOS_VERSIONADO = RAIZ / "sintetico" / "pedidos" / "padrao.csv"
@@ -319,7 +320,7 @@ def test_toda_classe_gerada_existe_no_galpao_padrao():
     classes_geradas = set(skus.classe.values())
     layouts_dir = RAIZ / "galpoes" / "padrao" / "layouts"
     layouts = sorted(layouts_dir.glob("*/layout.json"))
-    assert len(layouts) == 1
+    assert len(layouts) >= 1
     for layout_path in layouts:
         doc = json.loads(layout_path.read_text(encoding="utf-8"))
         classes_layout = {

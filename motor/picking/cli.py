@@ -1,5 +1,6 @@
 """CLI do motor: execução por `--galpao` / `--layout` / `--dados` / `--modelo` (ou caminhos diretos)."""
 import argparse
+import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +17,7 @@ class ExecucaoResolvida:
     modelo: str
     iteracoes: int
     semente: int
+    minimo_pedidos: int = motor.MINIMO_DE_PEDIDOS
     galpao: str | None = None
     layout: str | None = None
 
@@ -91,6 +93,8 @@ def resolver_execucao(args, raiz_projeto: Path) -> ExecucaoResolvida:
         raise dados.EntradaInvalida("a seed não pode ser negativa")
     if args.iteracoes < 0:
         raise dados.EntradaInvalida("o número de iterações não pode ser negativo")
+    if args.minimo_pedidos < 0:
+        raise dados.EntradaInvalida("o mínimo de pedidos não pode ser negativo")
 
     if args.grafo:
         if not args.skus or not args.pedidos or not args.saida:
@@ -103,6 +107,7 @@ def resolver_execucao(args, raiz_projeto: Path) -> ExecucaoResolvida:
             modelo=args.modelo,
             iteracoes=args.iteracoes,
             semente=args.seed,
+            minimo_pedidos=args.minimo_pedidos,
         )
 
     if not args.galpao or not args.layout:
@@ -146,6 +151,7 @@ def resolver_execucao(args, raiz_projeto: Path) -> ExecucaoResolvida:
         modelo=args.modelo,
         iteracoes=args.iteracoes,
         semente=args.seed,
+        minimo_pedidos=args.minimo_pedidos,
         galpao=args.galpao,
         layout=args.layout,
     )
@@ -157,6 +163,8 @@ def _construir_parser() -> argparse.ArgumentParser:
         description="Simula e otimiza o endereçamento sobre um layout em grafo.",
     )
     ap.add_argument("--listar", action="store_true", help="lista galpões, layouts, dados e modelos disponíveis")
+    ap.add_argument("--validar", metavar="CAMINHO", help="valida um arquivo layout.json sem precisar de CSVs")
+    ap.add_argument("--json", action="store_true", help="emite saída estruturada em JSON (usado com --validar)")
     ap.add_argument("--galpao", help="nome do galpão em galpoes/<nome>")
     ap.add_argument("--layout", help="nome do layout em galpoes/<galpao>/layouts/<nome>")
     ap.add_argument("--dados", nargs="+", help="nome(s) ou caminho(s) de CSVs em sintetico/pedidos/ (padrão: todos)")
@@ -168,6 +176,8 @@ def _construir_parser() -> argparse.ArgumentParser:
     ap.add_argument("--pedidos", nargs="+", help="caminho(s) direto(s) de CSVs ou pasta de pedidos")
     ap.add_argument("--iteracoes", type=int, default=motor.ITERACOES, help="trocas tentadas na busca local")
     ap.add_argument("--seed", type=int, default=motor.SEMENTE, help="semente aleatória")
+    ap.add_argument("--minimo-pedidos", type=int, default=motor.MINIMO_DE_PEDIDOS,
+                    help=f"exige mais que N pedidos no histórico (padrão: {motor.MINIMO_DE_PEDIDOS})")
     ap.add_argument("--vitrine", action="store_true",
                     help="grava também vitrine.json (percurso de uma amostra de pedidos, para a página)")
     return ap
@@ -187,9 +197,41 @@ def _imprimir_listagem(info: dict) -> None:
     print(f"  {', '.join(info['modelos'])}")
 
 
+def _executar_validacao(caminho_str: str, em_json: bool) -> int:
+    caminho = Path(caminho_str)
+    try:
+        bruto = caminho.read_bytes()
+    except OSError as erro:
+        erros = [grafo.ErroGrafo("io.error", "", str(erro))]
+    else:
+        documento, erros = grafo.ler(bruto)
+        if not erros:
+            erros = grafo.validar(documento)
+    valido = len(erros) == 0
+    if em_json:
+        payload = {
+            "valido": valido,
+            "arquivo": str(caminho),
+            "erros": [
+                {"codigo": e.codigo, "ponteiro": e.caminho, "mensagem": e.mensagem}
+                for e in erros
+            ],
+        }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    elif valido:
+        print(f"válido: {caminho}")
+    else:
+        for e in erros:
+            print(f"erro: {e}", file=sys.stderr)
+    return 0 if valido else 1
+
+
 def main(argv=None, raiz_projeto: Path | None = None) -> int:
     raiz = Path(raiz_projeto) if raiz_projeto is not None else grafo.RAIZ_PROJETO
     args = _construir_parser().parse_args(argv)
+
+    if args.validar:
+        return _executar_validacao(args.validar, args.json)
 
     if args.listar:
         _imprimir_listagem(listar_disponiveis(raiz))
@@ -204,6 +246,7 @@ def main(argv=None, raiz_projeto: Path | None = None) -> int:
             documento, skus, pedidos,
             iteracoes=execucao.iteracoes,
             semente=execucao.semente,
+            minimo_pedidos=execucao.minimo_pedidos,
             modelo=execucao.modelo,
         )
         metricas = saida.gravar(resultado, execucao.saida.resolve())

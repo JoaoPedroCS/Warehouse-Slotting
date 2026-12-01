@@ -4,10 +4,9 @@ import copy
 import numpy as np
 import pytest
 
-from picking import grafo
 from picking.dados import Pedidos
 from picking.empacotamento import Alocacao, Longarina
-from picking.rotas.serpentina import Avaliador, Rota, tabela_serpentina
+from picking.rotas.serpentina import Avaliador, Rota, passagens_e_fim_serpentina, tabela_serpentina
 from tests.helpers import carregar_fixture
 
 
@@ -95,3 +94,23 @@ def test_rota_descreve_cada_candidata():
     assert base.porta == {"P1": "A2", "P2": "A2"}
     assert base.horizontal.tolist() == [0, 3000, 3000 + 6000, 3000 + 6000 + 3000, 3000 + 6000 + 3000 + 3000]
     assert rota.compilar(("A2", "A3")).porta == {"P1": "A2", "P2": "A3"}
+
+
+@pytest.mark.parametrize("ultima_par", [False, True])
+def test_serpentina_direta_sem_tabela_escala_alem_de_18_ruas(ultima_par):
+    # Em 10 ruas, o cálculo direto O(k) bate com a força bruta em todas as 1024 máscaras
+    esperada = forca_bruta_serpentina(10, ultima_par)
+    for mascara in range(1, 1 << 10):
+        passagens, _ = passagens_e_fim_serpentina(mascara, 10, ultima_par)
+        assert passagens == int(esperada[mascara])
+
+    # Em 25 ruas (> LIMITE_TABELA_SERPENTINA), roda instantaneamente sem alocar tabela 2^25.
+    # Como n=25 é ímpar, visitar só a rua 1 deixa finais=24 (par): com ultima_par=True pula todas (1, 1);
+    # com ultima_par=False precisa de 1 rua extra para inverter a paridade final (2, 2).
+    n = 25
+    mascara_unica_primeira = 1 << 0
+    passagens, fim = passagens_e_fim_serpentina(mascara_unica_primeira, n, ultima_par)
+    assert (passagens, fim) == ((1, 1) if ultima_par else (2, 2))
+    mascara_ultima = 1 << (n - 1)
+    passagens_u, fim_u = passagens_e_fim_serpentina(mascara_ultima, n, ultima_par)
+    assert fim_u == n and passagens_u == 1

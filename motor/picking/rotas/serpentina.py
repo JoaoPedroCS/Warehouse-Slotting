@@ -6,14 +6,40 @@ travessia tocada, o separador percorre o menor caminho no grafo até `route.exit
 somadas em milímetros inteiros; só a média vira metros.
 """
 import heapq
-from collections import Counter
 from dataclasses import dataclass
 
 import numpy as np
 
 from picking import grafo
+from picking.rotas._base import SOMA_MAXIMA, AvaliadorBase, _PorPedido, compilar_candidata_base
 
-SOMA_MAXIMA = 2**62               # folga dentro do inteiro de 64 bits
+__all__ = ["Avaliador", "Compilada", "Fixada", "Rota", "SOMA_MAXIMA", "_PorPedido", "tabela_serpentina"]
+
+LIMITE_TABELA_SERPENTINA = 18
+
+
+def passagens_e_fim_serpentina(mascara: int, n: int, ultima_par: bool) -> tuple[int, int]:
+    """Calcula `(n_passagens_de_rua, rua_final)` em O(k) para uma máscara de bits sem tabela 2^n."""
+    if mascara == 0:
+        return 0, 0
+    puladas = 0
+    anterior = 0
+    m = mascara
+    while m:
+        lsb = m & -m
+        r = lsb.bit_length()
+        vazias = r - anterior - 1
+        puladas += vazias - 1 if vazias % 2 else vazias
+        anterior = r
+        m ^= lsb
+    ultima = anterior
+    finais = n - ultima
+    extra = (ultima_par and finais % 2 == 1) or (not ultima_par and finais % 2 == 0 and finais > 0)
+    if extra:
+        finais -= 1
+    passagens = n - (puladas + max(finais, 0))
+    rua_fim = ultima + (1 if extra else 0)
+    return passagens, rua_fim
 
 
 def tabela_serpentina(n, ultima_par):
@@ -21,17 +47,7 @@ def tabela_serpentina(n, ultima_par):
     pulando ruas vazias em pares."""
     tabela = np.zeros(1 << n, dtype=np.int64)
     for mascara in range(1, 1 << n):
-        visitadas = [0] + [r for r in range(1, n + 1) if mascara >> (r - 1) & 1]
-        puladas = 0
-        for anterior, proxima in zip(visitadas, visitadas[1:]):
-            vazias = proxima - anterior - 1
-            puladas += vazias - 1 if vazias % 2 else vazias
-        finais = n - visitadas[-1]
-        if ultima_par and finais % 2:
-            finais -= 1
-        elif not ultima_par and finais % 2 == 0 and finais > 0:
-            finais -= 1
-        tabela[mascara] = n - (puladas + max(finais, 0))
+        tabela[mascara], _ = passagens_e_fim_serpentina(mascara, n, ultima_par)
     return tabela
 
 
@@ -39,10 +55,7 @@ def _rua_final_serpentina(n, ultima_par):
     """Para cada máscara (1..2^n - 1), o índice (1..n) da última rua percorrida no S."""
     fim = np.zeros(1 << n, dtype=np.int64)
     for mascara in range(1, 1 << n):
-        ultima = mascara.bit_length()
-        finais = n - ultima
-        extra = (ultima_par and finais % 2 == 1) or (not ultima_par and finais % 2 == 0 and finais > 0)
-        fim[mascara] = ultima + (1 if extra else 0)
+        _, fim[mascara] = passagens_e_fim_serpentina(mascara, n, ultima_par)
     return fim
 
 
@@ -93,6 +106,7 @@ class Rota:
         self.saida = rota["exit"]
         self.ruas, self.travessias = rota["aisles"], rota["crossings"]
         self.n = len(self.ruas)
+        self.ultima_par = bool(rota["lastAisleEven"])
         self.arestas = {e["id"]: e for e in documento["edges"]}
         self.nos = {no["id"]: no for no in documento["nodes"]}
         self.comprimento_rua = grafo.comprimento_desenhado(self.arestas[self.ruas[0]], self.nos)
@@ -103,10 +117,16 @@ class Rota:
         placement = documento.get("placement")
         self.portas = placement["ports"] if placement else []
         self.posicoes = {p["id"]: p for p in placement["positions"]} if placement else {}
-        self.tabela = tabela_serpentina(self.n, rota["lastAisleEven"])
-        self.rua_final = _rua_final_serpentina(self.n, rota["lastAisleEven"])
-        self.paridade_impar = (self.tabela & 1).astype(bool)
-        self.maior_rua = np.array([m.bit_length() for m in range(1 << self.n)], dtype=np.int64)
+        if self.n <= LIMITE_TABELA_SERPENTINA:
+            self.tabela = tabela_serpentina(self.n, self.ultima_par)
+            self.rua_final = _rua_final_serpentina(self.n, self.ultima_par)
+            self.paridade_impar = (self.tabela & 1).astype(bool)
+            self.maior_rua = np.array([m.bit_length() for m in range(1 << self.n)], dtype=np.int64)
+        else:
+            self.tabela = None
+            self.rua_final = None
+            self.paridade_impar = None
+            self.maior_rua = None
         numero = {rua: k for k, rua in enumerate(self.ruas, 1)}
         preenchimento = {a["id"]: a["fill"] for a in documento["areas"]}
         self.longarinas = [(c, numero[c["access"][0]["edge"]]) for c in documento["containers"]
@@ -131,6 +151,17 @@ class Rota:
                 self.frente.append(rua["from"])
                 self.fundo.append(rua["to"])
 
+    def passagens_e_fim(self, mascaras: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Devolve `(passagens, rua_final)` para um vetor de máscaras (tabela O(1) até 18 ruas; O(k) acima)."""
+        if self.tabela is not None and self.rua_final is not None:
+            return self.tabela[mascaras], self.rua_final[mascaras]
+        unicas, inverso = np.unique(mascaras, return_inverse=True)
+        pass_u = np.empty(len(unicas), dtype=np.int64)
+        fim_u = np.empty(len(unicas), dtype=np.int64)
+        for idx, m in enumerate(unicas.tolist()):
+            pass_u[idx], fim_u[idx] = passagens_e_fim_serpentina(m, self.n, self.ultima_par)
+        return pass_u[inverso], fim_u[inverso]
+
     def maior_distancia_possivel(self):
         """Limite superior, em mm, da distância de um pedido em qualquer candidata (inteiros do Python)."""
         comprimentos = {
@@ -146,14 +177,10 @@ class Rota:
                 + sum(self.custo_excursao) + sum(f["costMm"] for f in self.custos_fixos))
 
     def compilar(self, candidata):
-        porta = {nome: self.posicoes[p]["edge"] for nome, p in zip(self.portas, candidata)}
-        trocas = {t["edge"]: t["lengthMm"] for p in Counter(candidata) for t in self.posicoes[p].get("lengths", [])}
+        porta, trocas, retiradas, capacidade = compilar_candidata_base(
+            self.documento, self.portas, self.posicoes, self.longarinas, self.n, candidata
+        )
         passos = [trocas.get(t, c) for t, c in zip(self.travessias, self.comprimento_travessia)]
-        retiradas = frozenset(grafo.retiradas(self.documento, candidata))
-        capacidade = dict.fromkeys(range(1, self.n + 1), 0)
-        for container, rua in self.longarinas:
-            if container["id"] not in retiradas:
-                capacidade[rua] += 1
 
         caminhaveis = [
             (e["from"], e["to"], e["direction"],
@@ -198,54 +225,8 @@ class Rota:
         return 0, self._travessia[acesso], excursoes
 
 
-class _PorPedido:
-    """Redução das linhas (pedido, valor) por pedido; as linhas já vêm agrupadas."""
-
-    def __init__(self, pedidos, n_pedidos):
-        self.n = n_pedidos
-        self.pedidos, self.inicios = np.unique(pedidos, return_index=True)
-
-    def __call__(self, ufunc, valores):
-        saida = np.zeros(self.n, dtype=valores.dtype)
-        if len(valores):
-            saida[self.pedidos] = ufunc.reduceat(valores, self.inicios)
-        return saida
-
-
-class Avaliador:
+class Avaliador(AvaliadorBase):
     """Distâncias dos pedidos para uma alocação; `fixar` escolhe a candidata."""
-
-    def __init__(self, rota, alocacao, pedidos):
-        if rota.maior_distancia_possivel() * pedidos.n_pedidos > SOMA_MAXIMA:
-            raise ValueError("os comprimentos do grafo são grandes demais para somar as distâncias; "
-                             "confira as unidades (o arquivo usa milímetros)")
-        self.rota, self.alocacao = rota, alocacao
-        self.n_pedidos = pedidos.n_pedidos
-        self.skus = list(dict.fromkeys(pedidos.linhas_sku))
-        self.indice = {s: i for i, s in enumerate(self.skus)}
-        ordem = np.argsort(pedidos.linhas_pedido, kind="stable")
-        self.linhas_pedido = pedidos.linhas_pedido[ordem]
-        self.linhas_sku = np.fromiter((self.indice[s] for s in pedidos.linhas_sku), np.int64,
-                                      len(pedidos.linhas_sku))[ordem]
-        self.todas = _PorPedido(self.linhas_pedido, self.n_pedidos)
-        # só as linhas de SKUs em longarina mudam durante a busca
-        longarina = np.full(len(self.skus), -1, dtype=np.int64)
-        for i, item in enumerate(alocacao.longarinas):
-            for sku in item.skus:
-                if sku in self.indice:
-                    longarina[self.indice[sku]] = i
-        das_longarinas = longarina[self.linhas_sku] >= 0
-        self.longarina_da_linha = longarina[self.linhas_sku[das_longarinas]]
-        self.por_longarina = _PorPedido(self.linhas_pedido[das_longarinas], self.n_pedidos)
-
-    def por_pedido(self, valores_por_sku, ufunc):
-        return self.todas(ufunc, valores_por_sku[self.linhas_sku])
-
-    def marcar(self, skus):
-        """Pedidos com ao menos um dos SKUs."""
-        marca = np.zeros(len(self.skus), dtype=bool)
-        marca[[self.indice[s] for s in skus if s in self.indice]] = True
-        return self.por_pedido(marca, np.logical_or)
 
     def fixar(self, candidata):
         return Fixada(self, self.rota.compilar(candidata))
@@ -283,12 +264,12 @@ class Fixada:
         av, rota, comp = self.avaliador, self.avaliador.rota, self.compilada
         bits = np.left_shift(1, np.asarray(arranjo, dtype=np.int64)[av.longarina_da_linha] - 1)
         mascara = av.por_longarina(np.bitwise_or, bits) | self.mascara_bolsao
-        r_fim = rota.rua_final[mascara]
+        passagens, r_fim = rota.passagens_e_fim(mascara)
         alcance = np.maximum(r_fim, self.alcance_bolsao)
-        vertical = rota.tabela[mascara] * rota.comprimento_rua
+        vertical = passagens * rota.comprimento_rua
         horizontal = comp.horizontal[alcance].copy()
 
-        impar = rota.paridade_impar[mascara]
+        impar = (passagens & 1).astype(bool)
         no_fundo = impar & (alcance == r_fim)
         sai_do_fundo_para_travessia = impar & (alcance > r_fim)
         na_frente = (alcance > 0) & ~no_fundo

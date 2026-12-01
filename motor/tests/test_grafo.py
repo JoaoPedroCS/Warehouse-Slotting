@@ -19,7 +19,7 @@ INVALIDAS = sorted((FIXTURES / "invalid").glob("*.json"))
 ESPERADO = json.loads((FIXTURES / "expected.json").read_text(encoding="utf-8"))
 LAYOUTS_PADRAO = [
     RAIZ_PROJETO / "galpoes" / "padrao" / "layouts" / nome / "layout.json"
-    for nome in ("corredores",)
+    for nome in ("corredores", "pequeno")
 ]
 
 

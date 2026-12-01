@@ -6,13 +6,12 @@ Usa Dijkstra dirigido entre os nós do grafo da candidata e calcula um percurso 
 Containers com múltiplos acessos escolhem o acesso mais barato.
 """
 import heapq
-from collections import Counter
 from dataclasses import dataclass
 
 import numpy as np
 
 from picking import grafo
-from picking.rotas.serpentina import SOMA_MAXIMA, _PorPedido
+from picking.rotas._base import AvaliadorBase, compilar_candidata_base
 
 EXATO_MAX = 10
 INF = 10**18
@@ -323,13 +322,9 @@ class Rota:
                 + sum(self.custo_excursao) + sum(f["costMm"] for f in self.custos_fixos))
 
     def compilar(self, candidata: tuple) -> Compilada:
-        porta = {nome: self.posicoes[p]["edge"] for nome, p in zip(self.portas, candidata)}
-        trocas = {t["edge"]: t["lengthMm"] for p in Counter(candidata) for t in self.posicoes[p].get("lengths", [])}
-        retiradas = frozenset(grafo.retiradas(self.documento, candidata))
-        capacidade = dict.fromkeys(range(1, self.n + 1), 0)
-        for container, rua in self.longarinas:
-            if container["id"] not in retiradas:
-                capacidade[rua] += 1
+        porta, trocas, retiradas, capacidade = compilar_candidata_base(
+            self.documento, self.portas, self.posicoes, self.longarinas, self.n, candidata
+        )
 
         caminhaveis = []
         for e in self.documento["edges"]:
@@ -382,39 +377,8 @@ class Rota:
         return 0, 0, excursoes
 
 
-class Avaliador:
+class Avaliador(AvaliadorBase):
     """Distâncias de caminho mínimo dos pedidos para uma alocação; `fixar` escolhe a candidata."""
-
-    def __init__(self, rota: Rota, alocacao, pedidos):
-        if rota.maior_distancia_possivel() * pedidos.n_pedidos > SOMA_MAXIMA:
-            raise ValueError("os comprimentos do grafo são grandes demais para somar as distâncias; "
-                             "confira as unidades (o arquivo usa milímetros)")
-        self.rota, self.alocacao = rota, alocacao
-        self.n_pedidos = pedidos.n_pedidos
-        self.skus = list(dict.fromkeys(pedidos.linhas_sku))
-        self.indice = {s: i for i, s in enumerate(self.skus)}
-        ordem = np.argsort(pedidos.linhas_pedido, kind="stable")
-        self.linhas_pedido = pedidos.linhas_pedido[ordem]
-        self.linhas_sku = np.fromiter((self.indice[s] for s in pedidos.linhas_sku), np.int64,
-                                      len(pedidos.linhas_sku))[ordem]
-        self.todas = _PorPedido(self.linhas_pedido, self.n_pedidos)
-
-        longarina = np.full(len(self.skus), -1, dtype=np.int64)
-        for i, item in enumerate(alocacao.longarinas):
-            for sku in item.skus:
-                if sku in self.indice:
-                    longarina[self.indice[sku]] = i
-        das_longarinas = longarina[self.linhas_sku] >= 0
-        self.longarina_da_linha = longarina[self.linhas_sku[das_longarinas]]
-        self.por_longarina = _PorPedido(self.linhas_pedido[das_longarinas], self.n_pedidos)
-
-    def por_pedido(self, valores_por_sku, ufunc):
-        return self.todas(ufunc, valores_por_sku[self.linhas_sku])
-
-    def marcar(self, skus):
-        marca = np.zeros(len(self.skus), dtype=bool)
-        marca[[self.indice[s] for s in skus if s in self.indice]] = True
-        return self.por_pedido(marca, np.logical_or)
 
     def fixar(self, candidata: tuple) -> "Fixada":
         return Fixada(self, self.rota.compilar(candidata))

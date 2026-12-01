@@ -80,7 +80,7 @@ class Contexto:
                 self.endereco[sku] = (longarina, vaga, i)
         self.rua_da_longarina = {id(longarina): rua for longarina, rua, _ in
                                  saida.vagas_ocupadas(resultado, comp, self.arranjo)}
-        self.ind_longarina = {id(l): i for i, l in enumerate(resultado.alocacao.longarinas)}
+        self.ind_longarina = {id(lg): i for i, lg in enumerate(resultado.alocacao.longarinas)}
         self.por_pedido = np.searchsorted(av.linhas_pedido, np.arange(av.n_pedidos + 1))
 
     # -- caminhos mínimos sobre as coordenadas (Dijkstra próprio, com predecessores)
@@ -179,7 +179,7 @@ def amostra(resultado, n=PEDIDOS_NA_AMOSTRA, semente=1):
     """Pedidos de 3 a 8 SKUs, todos alocados, com ao menos 2 que tocam a zona de custo fixo."""
     av, aloc = resultado.avaliador, resultado.alocacao
     fixos = {s for lista in aloc.fixos.values() for s in lista}
-    no_grafo = {s for l in aloc.longarinas for s in l.skus}
+    no_grafo = {s for lg in aloc.longarinas for s in lg.skus}
     ordem = np.searchsorted(av.linhas_pedido, np.arange(av.n_pedidos + 1))
     candidatos, especiais = [], []
     for p in range(av.n_pedidos):

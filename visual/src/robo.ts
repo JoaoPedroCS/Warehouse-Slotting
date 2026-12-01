@@ -65,6 +65,24 @@ export interface Info {
 const suave = (u: number) => u * u * (3 - 2 * u);
 const faixa = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 
+/** Direção unitária no plano XZ perpendicular ao segmento do percurso, apontando para o centro da prateleira. */
+export function direcaoParaPrateleira(
+  centroX: number,
+  centroZ: number,
+  direcaoSegmento: number,
+  pratX: number,
+  pratZ: number,
+): [number, number] {
+  const nx = -Math.sin(direcaoSegmento);
+  const nz = Math.cos(direcaoSegmento);
+  const dx = pratX - centroX;
+  const dz = pratZ - centroZ;
+  const proj = dx * nx + dz * nz;
+  if (Math.abs(proj) > 1e-6) return proj >= 0 ? [nx, nz] : [-nx, -nz];
+  const len = Math.hypot(dx, dz);
+  return len > 1e-6 ? [dx / len, dz / len] : [nx, nz];
+}
+
 export class Robo {
   readonly grupo = new THREE.Group();
   private readonly braco = new THREE.Group();
@@ -476,9 +494,8 @@ export class Robo {
     const p = pontoEm(this.percurso.pontos, this.s);
     this.vCentro.set(p.x * M, 0, p.y * M);
     this.vPrateleira.set(r.x + r.largura / 2, 0, r.z + r.profundidade / 2);
-    this.vDir.set(this.vPrateleira.x - this.vCentro.x, 0, 0);
-    if (Math.abs(this.vDir.x) < 1e-6) this.vDir.set(0, 0, this.vPrateleira.z - this.vCentro.z);
-    this.vDir.normalize();
+    const [dx, dz] = direcaoParaPrateleira(this.vCentro.x, this.vCentro.z, p.direcao, this.vPrateleira.x, this.vPrateleira.z);
+    this.vDir.set(dx, 0, dz);
     this.vEncostar.copy(this.vCentro).addScaledVector(this.vDir, DESVIO_M);
     return { centro: this.vCentro, encostar: this.vEncostar, prateleira: this.vPrateleira, dir: this.vDir };
   }

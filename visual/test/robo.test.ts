@@ -7,7 +7,7 @@ import { retanguloDe, type Cena } from "../src/cena.ts";
 import { carregarVitrine } from "../src/dados.ts";
 import type { Grafo } from "../src/grafo.ts";
 import { colidemOBB, comprimento, frota } from "../src/percurso.ts";
-import { Robo } from "../src/robo.ts";
+import { direcaoParaPrateleira, Robo } from "../src/robo.ts";
 
 const PASTA = fileURLToPath(new URL("../../galpoes/padrao/layouts/corredores/", import.meta.url));
 const layout = JSON.parse(readFileSync(`${PASTA}layout.json`, "utf-8")) as Grafo;
@@ -103,5 +103,25 @@ describe("Robo", () => {
     }
     expect(colisoes).toBe(0);
     expect(robos.every((r) => r.concluidos >= 6)).toBe(true);
+  });
+
+  it("direcaoParaPrateleira aponta perpendicularmente em ruas verticais e horizontais (mesmo com folga ao longo da rua)", () => {
+    // Rua vertical (+Z): prateleira à direita (+X) e à esquerda (-X)
+    const [vx1, vz1] = direcaoParaPrateleira(5, 10, Math.PI / 2, 7, 10.05);
+    expect(vx1).toBeCloseTo(1, 6);
+    expect(vz1).toBeCloseTo(0, 6);
+
+    const [vx2, vz2] = direcaoParaPrateleira(5, 10, -Math.PI / 2, 3, 9.95);
+    expect(vx2).toBeCloseTo(-1, 6);
+    expect(vz2).toBeCloseTo(0, 6);
+
+    // Rua horizontal (+X): prateleira abaixo (+Z) e acima (-Z), com pequena diferença em X
+    const [hx1, hz1] = direcaoParaPrateleira(10, 5, 0, 10.05, 7);
+    expect(hx1).toBeCloseTo(0, 6);
+    expect(hz1).toBeCloseTo(1, 6);
+
+    const [hx2, hz2] = direcaoParaPrateleira(10, 5, Math.PI, 9.95, 3);
+    expect(hx2).toBeCloseTo(0, 6);
+    expect(hz2).toBeCloseTo(-1, 6);
   });
 });

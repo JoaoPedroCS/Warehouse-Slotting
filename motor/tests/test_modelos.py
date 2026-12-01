@@ -3,7 +3,6 @@ import pytest
 
 from picking import dados, motor, rotas, saida
 from picking.busca_local import MODELO_PADRAO, listar_modelos, obter_modelo
-from picking.empacotamento import empacotar
 from tests.helpers import carregar_fixture, gerar_dados
 
 

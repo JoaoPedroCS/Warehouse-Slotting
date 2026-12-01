@@ -1,0 +1,233 @@
+{
+  "format": "picking-graph",
+  "version": "2.0",
+  "meta": {
+    "name": "Galpão Padrão — Pequeno (Referência Rápida)",
+    "geometry": "synthetic"
+  },
+  "nodes": [
+    {
+      "id": "H00",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "H01",
+      "x": 5000,
+      "y": 0
+    },
+    {
+      "id": "F01",
+      "x": 5000,
+      "y": 8400
+    },
+    {
+      "id": "H02",
+      "x": 10000,
+      "y": 0
+    },
+    {
+      "id": "F02",
+      "x": 10000,
+      "y": 8400
+    }
+  ],
+  "edges": [
+    {
+      "id": "X01",
+      "kind": "cross",
+      "from": "H00",
+      "to": "H01",
+      "direction": "both"
+    },
+    {
+      "id": "X02",
+      "kind": "cross",
+      "from": "H01",
+      "to": "H02",
+      "direction": "both"
+    },
+    {
+      "id": "A01",
+      "kind": "aisle",
+      "from": "H01",
+      "to": "F01",
+      "direction": "both"
+    },
+    {
+      "id": "A02",
+      "kind": "aisle",
+      "from": "H02",
+      "to": "F02",
+      "direction": "both"
+    },
+    {
+      "id": "BF02",
+      "kind": "link",
+      "from": "F01",
+      "to": "F02",
+      "direction": "both"
+    }
+  ],
+  "containerTypes": [
+    {
+      "id": "rack",
+      "lengthMm": 2700,
+      "depthMm": 1000,
+      "capacity": {
+        "ESCANINHO": {
+          "bins": 4,
+          "binSize": 20
+        },
+        "PALLET": {
+          "bins": 3,
+          "binSize": 3
+        },
+        "PRATELEIRA": {
+          "bins": 4,
+          "binSize": 10
+        }
+      }
+    }
+  ],
+  "containers": [
+    {
+      "id": "A01-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 2500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A01-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A01-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 2500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A01-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 6500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A01"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    },
+    {
+      "id": "A02-01",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "odd",
+      "number": 1
+    },
+    {
+      "id": "A02-02",
+      "type": "rack",
+      "area": "estantes",
+      "x": 11500,
+      "y": 1500,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "even",
+      "number": 2
+    },
+    {
+      "id": "A02-03",
+      "type": "rack",
+      "area": "estantes",
+      "x": 7500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "odd",
+      "number": 3
+    },
+    {
+      "id": "A02-04",
+      "type": "rack",
+      "area": "estantes",
+      "x": 11500,
+      "y": 4200,
+      "rotation": 90,
+      "access": [
+        {
+          "edge": "A02"
+        }
+      ],
+      "side": "even",
+      "number": 4
+    }
+  ],
+  "areas": [
+    {
+      "id": "estantes",
+      "fill": "rack-first-fit"
+    }
+  ],
+  "route": {
+    "policy": "shortest",
+    "entry": "H00",
+    "exit": "H00"
+  },
+  "fixedCosts": [
+    {
+      "id": "zona-especial",
+      "skuFlag": "especial",
+      "costMm": 15000
+    }
+  ]
+}

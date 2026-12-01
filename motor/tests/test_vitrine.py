@@ -2,13 +2,11 @@
 import copy
 import csv
 import io
-import json
 
 import numpy as np
 import pytest
 
 from picking import dados, grafo, motor, saida, vitrine
-from picking.rotas import menor_caminho
 from tests.conftest import RAIZ_PROJETO
 
 LAYOUT = RAIZ_PROJETO / "galpoes" / "padrao" / "layouts" / "corredores"
@@ -106,7 +104,7 @@ def test_paradas_sao_os_enderecos(resultado, contextos):
         linhas = saida.texto_csv(list(saida._em_longarinas(resultado, compilada, arranjo)))
         container = {r["sku"]: r["container"] for r in csv.DictReader(io.StringIO(linhas))}
         if nome == "final":
-            csv_final = {l["sku"]: l["container"] for l in saida.enderecamento(resultado) if l["destino"] == "longarina"}
+            csv_final = {row["sku"]: row["container"] for row in saida.enderecamento(resultado) if row["destino"] == "longarina"}
             assert container == csv_final
         for p in vitrine.amostra(resultado):
             percurso = contextos[nome].percurso(p)

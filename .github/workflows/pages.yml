@@ -34,9 +34,21 @@ jobs:
         working-directory: visual
         run: npm ci
 
+      - name: Typecheck
+        working-directory: visual
+        run: npm run typecheck
+
+      - name: Testes (Vitest)
+        working-directory: visual
+        run: npm test
+
       - name: Gerar build
         working-directory: visual
         run: npm run build
+
+      - name: Verificar privacidade no build
+        working-directory: visual
+        run: npx vitest run test/privacidade.test.ts
 
       - uses: actions/configure-pages@v5
 

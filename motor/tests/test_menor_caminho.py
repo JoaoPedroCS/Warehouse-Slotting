@@ -1,6 +1,5 @@
 """Testes da política `shortest` (caminho mínimo entrada -> saída)."""
 import copy
-import random
 
 import numpy as np
 import pytest

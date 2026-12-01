@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  motor:
+    name: Motor e gerador sintético (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: visual/.node-version
+          cache: npm
+          cache-dependency-path: visual/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.9"
+
+      - name: Instalar dependências do motor
+        working-directory: motor
+        run: uv sync --frozen
+
+      - name: Instalar dependências da visual (necessárias para testes E2E Python <-> TS)
+        working-directory: visual
+        run: npm ci
+
+      - name: Lint (ruff)
+        working-directory: motor
+        run: .venv/bin/ruff check picking tests run.py ../sintetico
+
+      - name: Testes Python (sintético + motor + privacidade)
+        run: PYTHONPATH=motor motor/.venv/bin/python -m pytest -q sintetico/tests motor/tests
+
+  visual:
+    name: Visualização 3D (TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: visual/.node-version
+          cache: npm
+          cache-dependency-path: visual/package-lock.json
+
+      - name: Instalar dependências
+        working-directory: visual
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: visual
+        run: npm run typecheck
+
+      - name: Testes (Vitest + contrato)
+        working-directory: visual
+        run: npm test
+
+      - name: Build estático
+        working-directory: visual
+        run: npm run build
+
+      - name: Verificar privacidade no build gerado
+        working-directory: visual
+        run: npx vitest run test/privacidade.test.ts
