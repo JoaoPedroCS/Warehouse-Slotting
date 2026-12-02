@@ -1,37 +1,37 @@
-# Picking em Grafo
+# Graphing Warehouses
 
-## Diretrizes de trabalho (valem em todas as sessões)
+## Working guidelines (apply to every session)
 
-Trabalhe de forma **autônoma**: quando houver dúvida operacional, escolha a opção recomendada e registre a decisão em `.planning/DECISIONS.md` (o que decidiu, por quê, alternativas descartadas).
+Work **autonomously**: when an operational question comes up, pick the recommended option and record the decision in `.planning/DECISIONS.md` (what was decided, why, alternatives discarded).
 
-0. **Minimalista, mas correto.** O motor (`motor/picking/`) é simples: recebe a lista de SKUs (`sku,classe,footprint,marcas`), um histórico de pedidos (`pedido,sku`, qualquer período, desde que tenha mais de 1.000 pedidos) e o layout (um grafo `picking-graph` 2.0.0), e gera uma saída com **endereçamento e métricas**. A vitrine (`visual/`, pacote `picking-visual`) é uma página 3D estática que anima o percurso calculado pelo motor. Na dúvida entre duas soluções corretas, a menor. Na raiz visível, só 4 pastas: `sintetico/` (gerador estatístico e pedidos gerados, incluindo `sintetico/pedidos/padrao.csv`), `galpoes/` (um `skus.csv` e vários `layouts/<nome>/layout.json` por galpão, com os resultados dentro de cada layout; galpão padrão sintético em `galpoes/padrao/`), `motor/` e `visual/`. A rota e as suas regras vêm do `layout.json`.
+0. **Minimalist, but correct.** The engine (`engine/picking/`) is simple: it takes the list of SKUs (`sku,classe,footprint,marcas`), an order history (`pedido,sku`, any period, as long as it has more than 1,000 orders) and the layout (a `picking-graph` 2.0.0 graph), and produces an output with **slotting and metrics**. The showcase (`visual/`, package `picking-visual`) is a static 3D page that animates the route computed by the engine. When in doubt between two correct solutions, pick the smaller one. At the visible root there are only 4 folders: `synthetic/` (statistical generator and generated orders, including `synthetic/orders/default.csv`), `warehouses/` (one `skus.csv` and several `layouts/<name>/layout.json` per warehouse, with results inside each layout; the synthetic default warehouse is in `warehouses/default/`), `engine/` and `visual/`. The route and its rules come from `layout.json`.
 
-1. **A precisão é o critério de aceite.**
-   - Precisão: a distância de cada pedido é a de um percurso real no grafo, da entrada à saída, com as medidas do desenho; a alocação respeita capacidade e classe; e cada número é conferido por teste independente (cálculo à mão, força bruta ou propriedade).
-   - `motor/tests/referencia/` é um retrato de regressão sobre o galpão padrão e os dados sintéticos padrão. Teste de regressão que falha sem mudança intencional é bug: investigue, e NUNCA afrouxe tolerância nem altere o teste ou o retrato para passar.
-   - Os números só mudam de propósito, com três coisas: teste de precisão que prova o valor novo, registro do antes e do depois, e recongelamento do retrato em commit próprio.
-   - Sem solução depois de várias tentativas: registre em `.planning/BLOCKERS.md`, siga com o que for independente e avise o usuário no fim.
+1. **Accuracy is the acceptance criterion.**
+   - Accuracy: each order's distance is that of a real route in the graph, from entrance to exit, with the measurements from the drawing; allocation respects capacity and class; and every number is checked by an independent test (hand calculation, brute force or property).
+   - `engine/tests/reference/` is a regression snapshot over the default warehouse and the default synthetic data. A regression test that fails without an intentional change is a bug: investigate it, and NEVER loosen a tolerance or change the test or the snapshot to make it pass.
+   - Numbers only change on purpose, with three things: an accuracy test that proves the new value, a record of before and after, and re-freezing of the snapshot in its own commit.
+   - No solution after several attempts: record it in `.planning/BLOCKERS.md`, continue with whatever is independent and tell the user at the end.
 
-2. **Um único schema** (`motor/schema/graph.schema.json`, sincronizado em `visual/schema/graph.schema.json`) e fixtures compartilhadas (`motor/schema/fixtures/`), válidas e inválidas, rodando nos validadores de Python e TypeScript. O schema `2.0.0` (`picking-graph`) está congelado em `motor/schema/VERSIONS.json`; qualquer mudança exige nova versão e testes nas duas linguagens.
+2. **A single schema** (`engine/schema/graph.schema.json`, synced to `visual/schema/graph.schema.json`) and shared fixtures (`engine/schema/fixtures/`), valid and invalid, running in the Python and TypeScript validators. Schema `2.0.0` (`picking-graph`) is frozen in `engine/schema/VERSIONS.json`; any change requires a new version and tests in both languages.
 
-3. **TDD e revisão em cada tarefa.** Nada é concluído sem teste passando. Commits pequenos sem co-autoria, na branch `main`, que é a única.
+3. **TDD and review on every task.** Nothing is done without a passing test. Small commits without co-authorship, on the `main` branch, which is the only one.
 
-4. **Dados sintéticos e privacidade:** o projeto usa exclusivamente o galpão padrão sintético (`galpoes/padrao/`) e dados determinísticos gerados por `sintetico/` (`sintetico/pedidos/padrao.csv`). Os testes permanentes (`motor/tests/test_agnosticismo.py` e `visual/test/privacidade.test.ts`) garantem reprodutibilidade byte a byte dos CSVs sintéticos (`seed=1`), ausência de identificadores externos (e-mails, domínios `.com.br`, CNPJ/CPF) e suporte opcional a blocklist privada fora do Git (`PICKING_BLOCKLIST_PATH` ou `.privacy-blocklist.local`). Nunca versione dados operacionais privados no repositório.
+4. **Synthetic data and privacy:** the project uses exclusively the synthetic default warehouse (`warehouses/default/`) and deterministic data generated by `synthetic/` (`synthetic/orders/default.csv`). The permanent tests (`engine/tests/test_agnosticismo.py` and `visual/test/privacidade.test.ts`) guarantee byte-for-byte reproducibility of the synthetic CSVs (`seed=1`), absence of external identifiers (emails, `.com.br` domains, CNPJ/CPF) and optional support for a private blocklist outside Git (`PICKING_BLOCKLIST_PATH` or `.privacy-blocklist.local`). Never commit private operational data to the repository.
 
-5. **Início e fim:** todo layout tem `route.entry` e `route.exit`, obrigatórios em qualquer política de rota. Em layouts `serpentine`, é obrigatória a ligação de fundo entre ruas vizinhas, e nenhum nó sem caminho até a saída recebe distância padrão silenciosa.
+5. **Start and end:** every layout has `route.entry` and `route.exit`, mandatory under any route policy. In `serpentine` layouts, the back connection between neighboring streets is mandatory, and no node without a path to the exit gets a silent default distance.
 
-## Onde está cada coisa
+## Where everything is
 
-`.planning/` existe só localmente (está no `.gitignore`); nunca o versione.
+`.planning/` exists only locally (it is in `.gitignore`); never commit it.
 
-- `.planning/HISTORICO.md`: contexto, arquitetura e comandos de verificação locais
-- `.planning/DECISIONS.md`: registro local de decisões
-- `.planning/BLOCKERS.md`: pendências locais não resolvidas (quando houver)
+- `.planning/HISTORICO.md`: context, architecture and local verification commands
+- `.planning/DECISIONS.md`: local decision log
+- `.planning/BLOCKERS.md`: unresolved local issues (when there are any)
 
-## Vitrine (`visual/`): desempenho, interação e publicação
+## Showcase (`visual/`): performance, interaction and publishing
 
-- **Site publicado:** https://slotting.joaopedrocs.tech/ (estático; o repositório tem `.github/workflows/pages.yml`, que publica `visual/dist/` no GitHub Pages). Código: https://github.com/JoaoPedroCS/Warehouse-Slotting. O resultado de referência é 129,3 m → 73,8 m por pedido (−42,9%) no galpão padrão com dados sintéticos, e nunca deve ser apresentado como medição em operação real.
-- **Perfis de qualidade** (`visual/src/qualidade.ts`, lógica pura e testada): `alto` (aparência completa, não pode regredir), `medio` e `baixo`. Escolha: `?q=` na URL > `localStorage` (`picking-qualidade`) > automática (hardware + FPS medido; só desce de perfil, mediana de 2 s após 4 s de aquecimento). O antialias só vale na criação do contexto. `?perf=1` mostra FPS, mediana, p95 e draw calls.
-- **Desempenho:** malhas estáticas fundidas por material (`mesclar.ts`, `userData.naoMesclar` exclui peças animadas); docas e pátio em chunk separado (`cena.carregarExterno`), montado após a primeira pintura; o validador `ajv` é compilado sob demanda e não entra no bundle da vitrine (não importe `ler`/`validar` de `grafo.ts` em `main.ts`); sombra atualizada a cada N quadros; blur do HUD por perfil (`--blur-px`). Mudança visual ou de desempenho nova: mantenha o `alto` idêntico e meça antes e depois.
-- **Toque:** 1 dedo arrasta a câmera sobre o piso (`screenSpacePanning = false`, para não mudar o ângulo); pinça dá zoom; dois dedos girando em sentidos opostos orbitam a câmera (`giroDosDedos`, em `camera.ts`).
-- **Verificação:** `cd visual && npm run typecheck && npm test && npm run build`. A conferência visual no navegador depende da extensão do Chrome estar conectada; sem ela, avise o usuário em vez de afirmar que a aparência foi conferida.
+- **Published site:** https://slotting.joaopedrocs.tech/ (static; the repository has `.github/workflows/pages.yml`, which publishes `visual/dist/` to GitHub Pages). Code: https://github.com/JoaoPedroCS/Warehouse-Slotting. The reference result is 129.3 m → 73.8 m per order (−42.9%) on the default warehouse with synthetic data, and must never be presented as a measurement from a real operation.
+- **Quality profiles** (`visual/src/qualidade.ts`, pure and tested logic): `alto` (full appearance, must not regress), `medio` and `baixo`. Selection: `?q=` in the URL > `localStorage` (`picking-qualidade`) > automatic (hardware + measured FPS; only steps down, median over 2 s after a 4 s warm-up). Antialiasing only applies at context creation. `?perf=1` shows FPS, median, p95 and draw calls.
+- **Performance:** static meshes merged by material (`mesclar.ts`, `userData.naoMesclar` excludes animated pieces); docks and yard in a separate chunk (`cena.carregarExterno`), assembled after the first paint; the `ajv` validator is compiled on demand and is not in the showcase bundle (do not import `ler`/`validar` from `grafo.ts` in `main.ts`); shadow updated every N frames; HUD blur per profile (`--blur-px`). For any new visual or performance change: keep `alto` identical and measure before and after.
+- **Touch:** 1 finger drags the camera over the floor (`screenSpacePanning = false`, so the angle doesn't change); pinch zooms; two fingers rotating in opposite directions orbit the camera (`giroDosDedos`, in `camera.ts`).
+- **Verification:** `cd visual && npm run typecheck && npm test && npm run build`. Visual checking in the browser depends on the Chrome extension being connected; without it, tell the user instead of claiming the appearance was checked.

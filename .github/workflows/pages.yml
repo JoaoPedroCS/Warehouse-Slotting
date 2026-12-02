@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "visual/**"
-      - "galpoes/**"
+      - "warehouses/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

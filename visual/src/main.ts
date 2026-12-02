@@ -1,6 +1,6 @@
 // Ponto de entrada: carrega layout e vitrine (embarcados no build), monta a cena e anima a frota.
-import layoutBruto from "../../galpoes/padrao/layouts/corredores/layout.json";
-import vitrineBruta from "../../galpoes/padrao/layouts/corredores/vitrine.json";
+import layoutBruto from "../../warehouses/default/layouts/aisles/layout.json";
+import vitrineBruta from "../../warehouses/default/layouts/aisles/vitrine.json";
 import { seguirRobo, type V3 } from "./camera.ts";
 import type { Grafo } from "./canonico.ts";
 import { criarCena } from "./cena.ts";
@@ -370,7 +370,7 @@ function iniciar() {
   } catch (e) {
     return avisar(t("dadosNaoConferem", (e as Error).message));
   }
-  montarSessao(layout, vitrine, "corredores");
+  montarSessao(layout, vitrine, "aisles");
 }
 
 iniciar();

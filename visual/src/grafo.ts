@@ -1,5 +1,5 @@
-// O contrato do grafo: leitura, validação e forma canônica (especificação em motor/schema/grafo.md).
-// Espelha motor/picking/grafo.py; os dois rodam as fixtures de motor/schema/fixtures/. Não depende de DOM nem de Node.
+// O contrato do grafo: leitura, validação e forma canônica (especificação em engine/schema/grafo.md).
+// Espelha engine/picking/grafo.py; os dois rodam as fixtures de engine/schema/fixtures/. Não depende de DOM nem de Node.
 import type { ValidateFunction } from "ajv";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import esquema from "../schema/graph.schema.json" with { type: "json" };

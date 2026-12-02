@@ -8,7 +8,7 @@ import { canonico } from "../src/grafo.ts";
 import { comprimento } from "../src/percurso.ts";
 import { sha256 } from "../src/sha256.ts";
 
-const PASTA = fileURLToPath(new URL("../../galpoes/padrao/layouts/corredores/", import.meta.url));
+const PASTA = fileURLToPath(new URL("../../warehouses/default/layouts/aisles/", import.meta.url));
 const layout = JSON.parse(readFileSync(`${PASTA}layout.json`, "utf-8")) as Grafo;
 const bruto = JSON.parse(readFileSync(`${PASTA}vitrine.json`, "utf-8"));
 

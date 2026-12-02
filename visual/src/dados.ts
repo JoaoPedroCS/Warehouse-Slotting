@@ -1,6 +1,6 @@
 // Carga da vitrine: confere o arquivo do motor contra o layout desenhado antes de qualquer animação.
-import layoutCorredores from "../../galpoes/padrao/layouts/corredores/layout.json";
-import vitrineCorredores from "../../galpoes/padrao/layouts/corredores/vitrine.json";
+import layoutCorredores from "../../warehouses/default/layouts/aisles/layout.json";
+import vitrineCorredores from "../../warehouses/default/layouts/aisles/vitrine.json";
 import { canonico, type Grafo } from "./canonico.ts";
 import { comprimento, type PedidoVitrine } from "./percurso.ts";
 import { sha256 } from "./sha256.ts";
@@ -31,18 +31,18 @@ export interface Vitrine {
   pedidos: PedidoVitrine[];
 }
 
-export type CenarioId = "corredores" | "corredores_transversal";
+export type CenarioId = "aisles" | "cross_aisle";
 
 export const CENARIOS: readonly { id: CenarioId; rotuloChave: "cenarioCorredores" | "cenarioTransversal" }[] = [
-  { id: "corredores", rotuloChave: "cenarioCorredores" },
-  { id: "corredores_transversal", rotuloChave: "cenarioTransversal" },
+  { id: "aisles", rotuloChave: "cenarioCorredores" },
+  { id: "cross_aisle", rotuloChave: "cenarioTransversal" },
 ];
 
 export async function carregarCenario(id: CenarioId): Promise<{ layout: Grafo; vitrine: Vitrine }> {
-  if (id === "corredores_transversal") {
+  if (id === "cross_aisle") {
     const [layoutMod, vitrineMod] = await Promise.all([
-      import("../../galpoes/padrao/layouts/corredores_transversal/layout.json"),
-      import("../../galpoes/padrao/layouts/corredores_transversal/vitrine.json"),
+      import("../../warehouses/default/layouts/cross_aisle/layout.json"),
+      import("../../warehouses/default/layouts/cross_aisle/vitrine.json"),
     ]);
     const layout = layoutMod.default as unknown as Grafo;
     return { layout, vitrine: carregarVitrine(layout, vitrineMod.default) };

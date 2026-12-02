@@ -8,7 +8,7 @@ import { candidatas, canonico, ler, validar, type ErroGrafo, type Grafo } from "
 
 const RAIZ_VISUAL = fileURLToPath(new URL("../", import.meta.url));
 const RAIZ = fileURLToPath(new URL("../../", import.meta.url));
-const FIXTURES = `${RAIZ}motor/schema/fixtures/`;
+const FIXTURES = `${RAIZ}engine/schema/fixtures/`;
 const TEM_MONOREPO = existsSync(`${FIXTURES}expected.json`);
 
 const errosDe = (bruto: Uint8Array | string): ErroGrafo[] => {
@@ -98,20 +98,20 @@ if (TEM_MONOREPO) {
   });
 
   describe("layouts do galpão padrão", () => {
-    it.each(["corredores", "corredores_transversal", "pequeno"])(
+    it.each(["aisles", "cross_aisle", "small"])(
       "%s é válido e é regravado com os mesmos bytes",
       (nome) => {
-        const bruto = bytes(`${RAIZ}galpoes/padrao/layouts/${nome}/layout.json`);
+        const bruto = bytes(`${RAIZ}warehouses/default/layouts/${nome}/layout.json`);
         expect(errosDe(bruto)).toEqual([]);
         expect(canonico(ler(bruto).documento)).toBe(bruto.toString("utf-8"));
       },
     );
 
-    it.each(["corredores", "corredores_transversal"])(
+    it.each(["aisles", "cross_aisle"])(
       "vitrine.json de %s confere com o layout e traz containers_ingenuo e meta",
       (nome) => {
-        const layout = JSON.parse(readFileSync(`${RAIZ}galpoes/padrao/layouts/${nome}/layout.json`, "utf-8")) as Grafo;
-        const vitBruta = JSON.parse(readFileSync(`${RAIZ}galpoes/padrao/layouts/${nome}/vitrine.json`, "utf-8"));
+        const layout = JSON.parse(readFileSync(`${RAIZ}warehouses/default/layouts/${nome}/layout.json`, "utf-8")) as Grafo;
+        const vitBruta = JSON.parse(readFileSync(`${RAIZ}warehouses/default/layouts/${nome}/vitrine.json`, "utf-8"));
         const v = carregarVitrine(layout, vitBruta);
         expect(v.pedidos.length).toBe(30);
         expect(v.containers_ingenuo).toBeDefined();
@@ -167,13 +167,13 @@ if (TEM_MONOREPO) {
     it("o schema não muda sem uma nova versão publicada", () => {
       const bruto = bytes(`${RAIZ_VISUAL}schema/graph.schema.json`);
       const versao = /^urn:picking:graph-schema:(\d+\.\d+\.\d+)$/.exec(JSON.parse(bruto.toString("utf-8")).$id)![1]!;
-      const publicadas: Record<string, string> = JSON.parse(readFileSync(`${RAIZ}motor/schema/VERSIONS.json`, "utf-8"));
+      const publicadas: Record<string, string> = JSON.parse(readFileSync(`${RAIZ}engine/schema/VERSIONS.json`, "utf-8"));
       expect(publicadas[versao]).toBe(createHash("sha256").update(bruto).digest("hex"));
       expect(Object.keys(publicadas).at(-1)).toBe(versao);
     });
 
-    it("visual/schema/graph.schema.json está sincronizado com motor/schema/graph.schema.json", () => {
-      const canonicoMotor = `${RAIZ}motor/schema/graph.schema.json`;
+    it("visual/schema/graph.schema.json está sincronizado com engine/schema/graph.schema.json", () => {
+      const canonicoMotor = `${RAIZ}engine/schema/graph.schema.json`;
       if (existsSync(canonicoMotor)) {
         expect(readFileSync(`${RAIZ_VISUAL}schema/graph.schema.json`)).toEqual(readFileSync(canonicoMotor));
       }

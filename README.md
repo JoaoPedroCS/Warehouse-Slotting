@@ -1,166 +1,166 @@
-# Picking em Grafo
+# Graphing Warehouses
 
-**Onde cada produto deve ficar num galpão para que separar um pedido dê menos passos?**
+**Where should each product go in a warehouse so that picking an order takes fewer steps?**
 
-Este projeto responde a essa pergunta modelando o galpão como um grafo e otimizando o endereçamento sobre o histórico de pedidos — e inclui uma visualização simples em 3D para acompanhar os percursos calculados.
+This project answers that question by modeling the warehouse as a graph and optimizing slotting over the order history — and it includes a simple 3D visualization to follow the computed routes.
 
-![Frota de robôs coletando pedidos no galpão 3D](visual/captura.gif)
+![Robot fleet picking orders in the 3D warehouse](visual/captura.gif)
 
-> **Resultado no galpão de exemplo (validação fora da amostra, 70% treino / 30% teste):**
-> - No layout `corredores` (`parada="aresta"`), a caminhada média cai de **150,5 m** (`aleatorio_sku`, embaralhando SKUs por todas as vagas) e **129,3 m** (`ingenuo`) para **75,8 m** (**−49,64%** vs aleatório; **−41,39%** vs ingênuo).
-> - Com meia-volta intra-rua (`parada="baia"`) e corredor transversal (`corredores_transversal`), a média fora da amostra cai de **120,3 m** (`aleatorio_sku`) para **50,0 m** com `afinidade_sa` / `busca_local` (**−58,46%** vs aleatório), ganhando **+0,22 m/pedido** acima do `guloso` ABC.
+> **Result on the example warehouse (out-of-sample validation, 70% train / 30% test):**
+> - On the `aisles` layout (`parada="aresta"`), the average walking distance drops from **150.5 m** (`aleatorio_sku`, shuffling SKUs across all slots) and **129.3 m** (`ingenuo`) to **75.8 m** (**−49.64%** vs. random; **−41.39%** vs. naive).
+> - With intra-aisle U-turns (`parada="baia"`) and a cross aisle (`cross_aisle`), the out-of-sample average drops from **120.3 m** (`aleatorio_sku`) to **50.0 m** with `afinidade_sa` / `busca_local` (**−58.46%** vs. random), gaining **+0.22 m/order** over the ABC `guloso` baseline.
 
 ---
 
-## Por que isso importa
+## Why it matters
 
-Em muitos centros de distribuição, **separar pedidos (o _picking_) é a operação mais cara do armazém**, e a maior parte desse tempo é gasta **andando** entre as prateleiras. Cada metro a menos por pedido, multiplicado por milhares de pedidos por dia, vira horas de trabalho poupadas, entregas mais rápidas e menos desgaste para quem está no chão do galpão.
+In many distribution centers, **order picking is the most expensive operation in the warehouse**, and most of that time is spent **walking** between shelves. Every meter saved per order, multiplied by thousands of orders a day, turns into hours of labor saved, faster deliveries and less wear on the people on the warehouse floor.
 
-O problema é decidir o _slotting_: com milhares de produtos e milhares de pedidos, o número de arranjos possíveis passa de 10⁶⁰. Ninguém resolve isso no olho. É aí que entra o **Picking em Grafo**.
+The problem is _slotting_: with thousands of products and thousands of orders, the number of possible arrangements exceeds 10⁶⁰. Nobody solves that by eye. That is where **Graphing Warehouses** comes in.
 
-## O que ele faz
+## What it does
 
-1. **Desenha o galpão como um grafo:** ruas, corredores, estantes, entrada e saída, com as medidas reais do desenho.
-2. **Lê o catálogo e o histórico de pedidos:** quais produtos existem, de que tipo são e quais costumam sair juntos.
-3. **Otimiza o endereçamento:** coloca os itens mais procurados nos lugares mais fáceis de alcançar, respeitando a capacidade e o tipo de cada estante.
-4. **Mede cada pedido de verdade:** calcula o menor percurso real da entrada à saída, passando por todos os itens, para cada pedido do histórico.
-5. **Visualiza o resultado em 3D:** uma página estática simples anima os percursos calculados para facilitar a visualização do antes e depois no galpão.
+1. **Draws the warehouse as a graph:** streets, aisles, shelves, entrance and exit, with the real measurements from the drawing.
+2. **Reads the catalog and order history:** which products exist, what type they are and which ones tend to be ordered together.
+3. **Optimizes slotting:** puts the most requested items in the easiest places to reach, respecting the capacity and type of each shelf.
+4. **Measures every order for real:** computes the actual shortest route from entrance to exit, passing through all the items, for every order in the history.
+5. **Visualizes the result in 3D:** a simple static page animates the computed routes to make the before and after in the warehouse easy to see.
 
-## Do galpão real para o motor, com ajuda de IA
+## From the real warehouse to the engine, with AI help
 
-Na prática, o maior atrito para aplicar otimização de _slotting_ em um armazém real raramente é o algoritmo em si — é traduzir plantas baixas, croquis e planilhas bagunçadas de ERP/WMS para um formato estruturado, sem precisar desenvolver integradores sob medida para cada sistema.
+In practice, the biggest friction in applying slotting optimization to a real warehouse is rarely the algorithm itself — it is translating floor plans, sketches and messy ERP/WMS spreadsheets into a structured format, without having to build custom integrations for each system.
 
-Este projeto foi desenhado para usar **assistentes de IA como ponte entre o galpão físico e o motor**. Como todas as entradas são arquivos de texto simples com contrato aberto e documentado (`layout.json` no formato `picking-graph` 2.0, `skus.csv` e `pedidos/*.csv`), você pode entregar à IA o material que a operação já tem e pedir a conversão:
+This project is designed to use **AI assistants as the bridge between the physical warehouse and the engine**. Since all inputs are plain text files with an open, documented contract (`layout.json` in the `picking-graph` 2.0 format, `skus.csv` and `pedidos/*.csv`), you can hand the AI whatever material the operation already has and ask it to convert it:
 
-- **Planta, croqui, foto, PDF ou exportação CAD** → um `layout.json` com ruas, travessias, estantes, capacidades, entrada e saída nas medidas reais em milímetros (seguindo a especificação em `motor/schema/grafo.md` e `motor/schema/graph.schema.json`);
-- **Planilha de produtos do ERP/WMS** → um `skus.csv` com classe, footprint e marcas de cada item (ou um script local de conversão);
-- **Histórico de pedidos exportado** → arquivos CSV no formato `pedido,sku`.
+- **Floor plan, sketch, photo, PDF or CAD export** → a `layout.json` with streets, crossings, shelves, capacities, entrance and exit in real measurements in millimeters (following the specification in `engine/schema/grafo.md` and `engine/schema/graph.schema.json`);
+- **ERP/WMS product spreadsheet** → a `skus.csv` with class, footprint and tags for each item (or a local conversion script);
+- **Exported order history** → CSV files in the `pedido,sku` format.
 
-### Por que isso funciona na prática: IA + validador determinístico
+### Why this works in practice: AI + deterministic validator
 
-A IA não precisa acertar o layout de primeira. O motor inclui um validador rigoroso que fecha o ciclo de feedback automaticamente (veja o passo a passo completo em `docs/GUIA_IA.md` e um exemplo mínimo funcional em `galpoes/padrao/layouts/pequeno/layout.json`):
+The AI doesn't need to get the layout right on the first try. The engine includes a strict validator that closes the feedback loop automatically (see the full walkthrough in `docs/GUIA_IA.md` and a minimal working example in `warehouses/default/layouts/small/layout.json`):
 
-1. **A IA gera os arquivos iniciais** lendo a documentação do schema (`motor/schema/grafo.md` e `motor/schema/graph.schema.json`).
-2. **O validador checa schema, referências, geometria e alcançabilidade** (`motor/run.py --validar <layout.json> --json`) — recusando layouts impossíveis como estantes sobrepostas (`container.overlap`), corredor atravessando estante (`edge.crosses_container`), estante sem acesso até a entrada/saída (`container.unreachable`) ou ligação de fundo ausente (`route.back_corridor_missing`).
-3. **Cada erro vem com código e ponteiro JSON exato** do campo problemático, permitindo que a IA corrija o ponto específico e revalide até zerar os erros.
-4. **Com o layout validado**, o motor calcula o endereçamento e as métricas reais do galpão (com `--minimo-pedidos` configurável para testes ou operações menores), e a visualização 3D serve como conferência rápida a olho para confirmar se o desenho gerado corresponde ao espaço físico.
+1. **The AI generates the initial files** by reading the schema documentation (`engine/schema/grafo.md` and `engine/schema/graph.schema.json`).
+2. **The validator checks schema, references, geometry and reachability** (`engine/run.py --validar <layout.json> --json`) — rejecting impossible layouts such as overlapping shelves (`container.overlap`), an aisle crossing a shelf (`edge.crosses_container`), a shelf with no access to the entrance/exit (`container.unreachable`) or a missing back connection (`route.back_corridor_missing`).
+3. **Every error comes with a code and the exact JSON pointer** of the offending field, letting the AI fix that specific spot and revalidate until the errors reach zero.
+4. **With the layout validated**, the engine computes the slotting and the real warehouse metrics (with a configurable `--minimo-pedidos` for tests or smaller operations), and the 3D visualization serves as a quick visual check that the generated drawing matches the physical space.
 
-Além da modelagem inicial, a IA pode gerar **scripts locais de conversão reutilizáveis**, facilitando reotimizações periódicas (por exemplo, em viradas sazonais) direto a partir de novas exportações do ERP/WMS.
+Beyond the initial modeling, the AI can generate **reusable local conversion scripts**, making periodic re-optimizations easy (for example, at seasonal changes) straight from new ERP/WMS exports.
 
-> **Privacidade:** tudo roda localmente a partir de arquivos simples. Os exemplos públicos deste repositório usam exclusivamente o galpão padrão sintético e pedidos gerados deterministicamente — dados operacionais privados devem permanecer apenas na sua máquina.
+> **Privacy:** everything runs locally from plain files. The public examples in this repository use only the synthetic default warehouse and deterministically generated orders — private operational data should stay on your machine only.
 
-## Por que dá para confiar nos números
+## Why you can trust the numbers
 
-Uma visualização só vale alguma coisa se os números por trás estiverem certos. Por isso, **precisão é o critério de aceite** do projeto:
+A visualization is only worth something if the numbers behind it are right. That is why **accuracy is the acceptance criterion** of the project:
 
-- toda distância é um percurso real no grafo, da entrada à saída, com as medidas do desenho;
-- os percursos usados na visualização são conferidos em **milímetros** contra o cálculo do motor, em todo o histórico de pedidos;
-- contas feitas à mão, força bruta e testes de propriedade checam o motor de forma independente;
-- o validador recusa layouts impossíveis, como estantes sobrepostas ou um corredor atravessando uma estante;
-- são **mais de 450 testes automatizados** em Python e TypeScript (incluindo provas de contrato Python ↔ TypeScript, delta incremental em milímetros, divisão temporal sem vazamento e comparação por força bruta).
+- every distance is a real route in the graph, from entrance to exit, with the measurements from the drawing;
+- the routes used in the visualization are checked to the **millimeter** against the engine's computation, across the entire order history;
+- hand calculations, brute force and property tests check the engine independently;
+- the validator rejects impossible layouts, such as overlapping shelves or an aisle crossing a shelf;
+- there are **over 450 automated tests** in Python and TypeScript (including Python ↔ TypeScript contract proofs, incremental delta in millimeters, leak-free temporal split and brute-force comparison).
 
-E os dados são **100% sintéticos**: catálogo e pedidos gerados deterministicamente com padrões estatísticos da literatura (curva ABC, pedidos de tamanhos variados, produtos que costumam sair juntos), conferidos byte a byte por teste automatizado.
+And the data is **100% synthetic**: catalog and orders generated deterministically with statistical patterns from the literature (ABC curve, orders of varying sizes, products that tend to be ordered together), verified byte by byte by an automated test.
 
-## Onde isso pode ser aplicado
+## Where it can be applied
 
-A ideia vale para qualquer lugar onde pessoas ou robôs buscam itens em prateleiras:
+The idea works anywhere people or robots pick items from shelves:
 
-- **centros de distribuição de e-commerce**, com milhares de pedidos pequenos por dia;
-- **distribuidoras de farmácia, autopeças e reposição**, com catálogos enormes;
-- **estoques de lojas e supermercados** que fazem separação para entrega;
-- **reorganização sazonal**: refazer o endereçamento quando a demanda muda (Black Friday, volta às aulas, verão);
-- **projeto de galpões novos**: comparar layouts antes de construir, com números em vez de intuição;
-- **planejamento de frotas de robôs (AMRs)**: entender quanto cada robô anda e onde fica o tráfego;
-- **ensino de logística e pesquisa operacional**, com um exemplo visual e verificável.
+- **e-commerce distribution centers**, with thousands of small orders a day;
+- **pharmacy, auto parts and spare parts distributors**, with huge catalogs;
+- **store and supermarket stockrooms** that pick for delivery;
+- **seasonal reorganization**: redoing slotting when demand changes (Black Friday, back to school, summer);
+- **design of new warehouses**: comparing layouts before building, with numbers instead of intuition;
+- **robot fleet (AMR) planning**: understanding how far each robot travels and where traffic builds up;
+- **teaching logistics and operations research**, with a visual and verifiable example.
 
-## A visualização 3D
+## The 3D visualization
 
-O projeto traz uma página estática simples, que roda direto no navegador sem servidor, para ilustrar o galpão e os percursos calculados pelo motor:
+The project ships a simple static page, which runs directly in the browser with no server, to illustrate the warehouse and the routes computed by the engine:
 
-- **Percursos animados:** robôs percorrem as ruas conforme as rotas calculadas, da doca de entrada até a descarga, com botão **Pausar/Retomar** (ou tecla `Espaço`).
-- **Múltiplos cenários e arquivos locais:** seletor entre `corredores` e `corredores_transversal` (com coleta intra-rua `baia` e corredor transversal central), além de carregamento local de `layout.json` + `vitrine.json` com validação sob demanda.
-- **Antes × depois:** compara lado a lado o mesmo pedido sem otimização e com o endereçamento otimizado, com navegação **Anterior / Próximo / Maior ganho** e indicador explícito de que a animação usa uma amostra enquanto os KPIs refletem todo o histórico.
-- **Mapa de calor Antes × Depois:** colore as estantes pela procura e alterna entre os mapas **Antes** e **Depois** na mesma escala.
-- **Inspeção de estantes por clique:** clicar em qualquer estante abre os detalhes de classe, ocupação, SKUs e penetração Antes/Depois (`Esc` fecha).
-- **Controles e acessibilidade:** câmera livre, cartões de robôs navegáveis por teclado para acompanhar a câmera, ajuste de velocidade (`1×`, `4×`, `16×`), interface em português e inglês e ajuste automático de qualidade gráfica (ou `?q=baixo` e `?perf=1`).
+- **Animated routes:** robots travel along the streets following the computed routes, from the entrance dock to the drop-off, with a **Pause/Resume** button (or the `Space` key).
+- **Multiple scenarios and local files:** a selector between `aisles` and `cross_aisle` (with intra-aisle `baia` picking and a central cross aisle), plus local loading of `layout.json` + `vitrine.json` with on-demand validation.
+- **Before × after:** compares side by side the same order without optimization and with optimized slotting, with **Previous / Next / Biggest gain** navigation and an explicit indicator that the animation uses a sample while the KPIs reflect the entire history.
+- **Before × After heatmap:** colors the shelves by demand and toggles between the **Before** and **After** maps on the same scale.
+- **Shelf inspection by click:** clicking any shelf opens details on class, occupancy, SKUs and Before/After penetration (`Esc` closes).
+- **Controls and accessibility:** free camera, keyboard-navigable robot cards to follow with the camera, speed adjustment (`1×`, `4×`, `16×`), interface in Portuguese and English, and automatic graphics quality adjustment (or `?q=baixo` and `?perf=1`).
 
-Para abrir na sua máquina (Node 24):
+To open it on your machine (Node 24):
 
 ```bash
 cd visual
 npm ci
-npm run dev        # abre em http://localhost:5173
+npm run dev        # opens at http://localhost:5173
 ```
 
-## O que ainda dá para melhorar
+## What could still be improved
 
-Este é um projeto vivo, e há bastante espaço para evoluir:
+This is a living project, and there is plenty of room to grow:
 
-- **Dados reais:** os parâmetros do gerador sintético vêm da literatura, não de uma operação real. Calibrar com dados de um armazém de verdade seria o próximo grande passo.
-- **Operação mais completa:** altura das prateleiras e ergonomia, reposição de estoque, ondas e lotes de pedidos, janelas de entrega.
-- **Tráfego de verdade:** os robôs evitam se atravessar, mas não há um modelo de congestionamento nem de tempo de espera.
-- **Editor visual interativo:** facilitar o desenho ou ajuste direto de layouts na própria interface web.
-- **Experiência em celular:** a visualização funciona melhor em telas grandes.
+- **Real data:** the synthetic generator's parameters come from the literature, not from a real operation. Calibrating with data from an actual warehouse would be the next big step.
+- **More complete operation:** shelf height and ergonomics, stock replenishment, order waves and batches, delivery windows.
+- **Real traffic:** robots avoid crossing each other, but there is no congestion or waiting-time model.
+- **Interactive visual editor:** making it easier to draw or adjust layouts directly in the web interface.
+- **Mobile experience:** the visualization works best on large screens.
 
-Sugestões, ideias e contribuições são muito bem-vindas!
+Suggestions, ideas and contributions are very welcome!
 
 ---
 
-## Para quem quer mexer no código
+## For those who want to dig into the code
 
-### Como o projeto está organizado
+### How the project is organized
 
 ```text
-sintetico/   gerador determinístico de catálogo e pedidos sintéticos, com testes estatísticos
-galpoes/     galpões: skus.csv + layouts/<nome>/layout.json (o exemplo é galpoes/padrao/, layout corredores)
-motor/       motor em Python: leitura, validação do grafo, alocação, rotas, otimização e testes
-visual/      visualização 3D estática em TypeScript + Vite + Three.js
+synthetic/   deterministic generator of synthetic catalog and orders, with statistical tests
+warehouses/     warehouses: skus.csv + layouts/<name>/layout.json (the example is warehouses/default/, aisles layout)
+engine/       Python engine: parsing, graph validation, slotting, routing, optimization and tests
+visual/      static 3D visualization in TypeScript + Vite + Three.js
 ```
 
-O motor recebe três entradas e devolve o endereçamento de cada SKU e as métricas:
+The engine takes three inputs and returns the slotting of each SKU along with the metrics:
 
-- **`skus.csv`:** `sku,classe,footprint,marcas` (classe da estante, quantas posições o item ocupa, marcas opcionais separadas por `|`);
-- **pedidos (`*.csv`):** `pedido,sku`, o histórico de pedidos de qualquer período;
-- **`layout.json`:** o galpão como grafo, no formato `picking-graph` 2.0 (especificação em `motor/schema/grafo.md`).
+- **`skus.csv`:** `sku,classe,footprint,marcas` (shelf class, how many positions the item occupies, optional tags separated by `|`);
+- **orders (`*.csv`):** `pedido,sku`, the order history for any period;
+- **`layout.json`:** the warehouse as a graph, in the `picking-graph` 2.0 format (specification in `engine/schema/grafo.md`).
 
-### Rodando o motor
+### Running the engine
 
-Também é possível abrir tudo pronto em um DevContainer (`.devcontainer/devcontainer.json`, Python 3.14 + Node 24 + `uv`). Localmente:
+You can also open everything ready to go in a DevContainer (`.devcontainer/devcontainer.json`, Python 3.14 + Node 24 + `uv`). Locally:
 
 ```bash
-(cd motor && uv sync --frozen)               # Python 3.14, dependências fixadas
-motor/.venv/bin/python sintetico/gerar.py    # regenera os dados sintéticos (seed 1)
-motor/.venv/bin/python motor/run.py --galpao padrao --layout corredores --dados padrao
+(cd engine && uv sync --frozen)               # Python 3.14, pinned dependencies
+engine/.venv/bin/python synthetic/gerar.py    # regenerates the synthetic data (seed 1)
+engine/.venv/bin/python engine/run.py --galpao default --layout aisles --dados default
 ```
 
-Opções úteis da CLI:
+Useful CLI options:
 
-- `--validar <layout.json> --json`: valida apenas o grafo e retorna erros estruturados para automação/IA;
-- `--parada baia`: habilita coleta intra-rua (meia-volta e *largest gap*) em vez da rua inteira (`aresta`);
-- `--modelo afinidade_sa` (ou `guloso` / `busca_local`): usa afinidade por co-ocorrência + Simulated Annealing incremental;
-- `--split-teste 0.3 --aleatorio-sku`: avalia nos 30% finais fora da amostra e compara contra embaralhamento real por SKU (`10` seeds);
-- `PYTHONPATH=motor motor/.venv/bin/python motor/benchmarks/comparar.py`: reproduz a tabela comparativa completa fora da amostra.
+- `--validar <layout.json> --json`: validates only the graph and returns structured errors for automation/AI;
+- `--parada baia`: enables intra-aisle picking (U-turn and *largest gap*) instead of the whole street (`aresta`);
+- `--modelo afinidade_sa` (or `guloso` / `busca_local`): uses co-occurrence affinity + incremental Simulated Annealing;
+- `--split-teste 0.3 --aleatorio-sku`: evaluates on the final 30% out of sample and compares against a real per-SKU shuffle (`10` seeds);
+- `PYTHONPATH=engine engine/.venv/bin/python engine/benchmarks/comparar.py`: reproduces the full out-of-sample comparison table.
 
-Os resultados (`enderecamento.csv` e `metricas.json`) ficam em `galpoes/padrao/layouts/<layout>/resultados/`. Use `--listar` para ver galpões, layouts e modelos disponíveis.
+The results (`enderecamento.csv` and `metricas.json`) are written to `warehouses/default/layouts/<layout>/results/`. Use `--listar` to see the available warehouses, layouts and models.
 
-Para regenerar os percursos que a visualização anima:
+To regenerate the routes that the visualization animates:
 
 ```bash
-PYTHONPATH=motor motor/.venv/bin/python motor/run.py --galpao padrao --layout corredores --dados padrao \
-  --iteracoes 500 --seed 1 --saida /tmp/corredores --vitrine
-cp /tmp/corredores/vitrine.json galpoes/padrao/layouts/corredores/vitrine.json
+PYTHONPATH=engine engine/.venv/bin/python engine/run.py --galpao default --layout aisles --dados default \
+  --iteracoes 500 --seed 1 --saida /tmp/aisles --vitrine
+cp /tmp/aisles/vitrine.json warehouses/default/layouts/aisles/vitrine.json
 ```
 
-### Testes
+### Tests
 
 ```bash
-(cd motor && .venv/bin/ruff check picking tests benchmarks)
-PYTHONPATH=motor:. motor/.venv/bin/python -m pytest -q sintetico/tests motor/tests
+(cd engine && .venv/bin/ruff check picking tests benchmarks)
+PYTHONPATH=engine:. engine/.venv/bin/python -m pytest -q synthetic/tests engine/tests
 (cd visual && npm run typecheck && npm test && npm run build)
 ```
 
-### Build estático
+### Static build
 
-`npm run build` gera `visual/dist/`, um site estático que roda em qualquer hospedagem, sem servidor.
+`npm run build` produces `visual/dist/`, a static site that runs on any hosting, with no server.
 
-Detalhes de precisão em `motor/PRECISAO.md`.
+Accuracy details in `engine/PRECISAO.md`.

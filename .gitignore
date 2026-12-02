@@ -1,5 +1,5 @@
 .venv/
-motor/.venv/
+engine/.venv/
 venv/
 __pycache__/
 *.pyc
@@ -8,10 +8,10 @@ node_modules/
 .claude/
 visual/dist/
 .env
-# saídas do motor e plantas locais
-resultados/
-galpoes/**/resultados/
-galpoes/**/*.svg
+# local engine outputs and floor plans
+results/
+warehouses/**/results/
+warehouses/**/*.svg
 # planejamento e blocklist privada: só local, fora do git
 .planning/
 .privacy-blocklist.local

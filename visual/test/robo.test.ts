@@ -9,12 +9,12 @@ import type { Grafo } from "../src/grafo.ts";
 import { colidemOBB, comprimento, frota } from "../src/percurso.ts";
 import { direcaoParaPrateleira, Robo, VELOCIDADE_MM_S } from "../src/robo.ts";
 
-const PASTA = fileURLToPath(new URL("../../galpoes/padrao/layouts/corredores/", import.meta.url));
+const PASTA = fileURLToPath(new URL("../../warehouses/default/layouts/aisles/", import.meta.url));
 const layout = JSON.parse(readFileSync(`${PASTA}layout.json`, "utf-8")) as Grafo;
 const vitrine = carregarVitrine(layout, JSON.parse(readFileSync(`${PASTA}vitrine.json`, "utf-8")));
 const tipos = new Map(layout.containerTypes.map((t) => [t.id, t]));
 
-const PASTA_TRANSVERSAL = fileURLToPath(new URL("../../galpoes/padrao/layouts/corredores_transversal/", import.meta.url));
+const PASTA_TRANSVERSAL = fileURLToPath(new URL("../../warehouses/default/layouts/cross_aisle/", import.meta.url));
 const layoutTransversal = JSON.parse(readFileSync(`${PASTA_TRANSVERSAL}layout.json`, "utf-8")) as Grafo;
 const vitrineTransversal = carregarVitrine(layoutTransversal, JSON.parse(readFileSync(`${PASTA_TRANSVERSAL}vitrine.json`, "utf-8")));
 
@@ -110,7 +110,7 @@ describe("Robo", () => {
     expect(robos.every((r) => r.concluidos >= 6)).toBe(true);
   });
 
-  it("frota em corredores_transversal (parada baia) conclui pedidos sem travar nem colidir em 1× e 16×", () => {
+  it("frota em cross_aisle (parada baia) conclui pedidos sem travar nem colidir em 1× e 16×", () => {
     const cicloMedioS =
       vitrineTransversal.pedidos.reduce((s, p) => s + comprimento(p.final.pontos) / VELOCIDADE_MM_S + p.final.paradas.length * 3.3, 0) /
       Math.max(1, vitrineTransversal.pedidos.length);

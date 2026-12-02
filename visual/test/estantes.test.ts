@@ -40,8 +40,8 @@ describe("estantes por tipo de produto", () => {
   });
 
   it("constrói estantes do layout real com coleta, ocultação e mapa de calor", () => {
-    const layout = JSON.parse(readFileSync(new URL("../../galpoes/padrao/layouts/corredores/layout.json", import.meta.url), "utf8")) as Grafo;
-    const vitrine = JSON.parse(readFileSync(new URL("../../galpoes/padrao/layouts/corredores/vitrine.json", import.meta.url), "utf8")) as Vitrine;
+    const layout = JSON.parse(readFileSync(new URL("../../warehouses/default/layouts/aisles/layout.json", import.meta.url), "utf8")) as Grafo;
+    const vitrine = JSON.parse(readFileSync(new URL("../../warehouses/default/layouts/aisles/vitrine.json", import.meta.url), "utf8")) as Vitrine;
 
     const tipos = new Map(layout.containerTypes.map((t) => [t.id, t]));
     const retangulos = new Map(layout.containers.map((c) => [c.id, retanguloDe(c, tipos.get(c.type)!)]));

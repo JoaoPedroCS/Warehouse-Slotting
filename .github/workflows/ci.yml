@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  motor:
-    name: Motor e gerador sintético (Python)
+  engine:
+    name: Engine and synthetic generator (Python)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,8 +35,8 @@ jobs:
         with:
           version: "0.13.9"
 
-      - name: Instalar dependências do motor
-        working-directory: motor
+      - name: Install engine dependencies
+        working-directory: engine
         run: uv sync --frozen
 
       - name: Instalar dependências da visual (necessárias para testes E2E Python <-> TS)
@@ -44,11 +44,11 @@ jobs:
         run: npm ci
 
       - name: Lint (ruff)
-        working-directory: motor
-        run: .venv/bin/ruff check picking tests run.py ../sintetico
+        working-directory: engine
+        run: .venv/bin/ruff check picking tests run.py ../synthetic
 
-      - name: Testes Python (sintético + motor + privacidade)
-        run: PYTHONPATH=motor motor/.venv/bin/python -m pytest -q sintetico/tests motor/tests
+      - name: Python tests (synthetic + engine + privacy)
+        run: PYTHONPATH=engine engine/.venv/bin/python -m pytest -q synthetic/tests engine/tests
 
   visual:
     name: Visualização 3D (TypeScript)

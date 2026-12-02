@@ -16,8 +16,8 @@ describe("textos", () => {
     expect(idiomaInicial(["en-US", "pt-BR"])).toBe("en");
     expect(idiomaInicial(["pt-BR", "en"])).toBe("pt");
     expect(idiomaInicial(["fr-FR", "en-GB"])).toBe("en");
-    expect(idiomaInicial(["fr-FR"])).toBe("pt");
-    expect(idiomaInicial([])).toBe("pt");
+    expect(idiomaInicial(["fr-FR"])).toBe("en");
+    expect(idiomaInicial([])).toBe("en");
   });
   it("troca o idioma, os argumentos e o formato dos números", () => {
     expect(t("robo", 3)).toBe("Robô 3");

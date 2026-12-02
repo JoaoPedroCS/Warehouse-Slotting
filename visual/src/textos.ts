@@ -3,8 +3,8 @@ export type Idioma = "pt" | "en";
 
 export const TEXTOS = {
   pt: {
-    titulo: "Picking em Grafo — vitrine",
-    marca: "Picking em Grafo",
+    titulo: "Galpões em Grafos — vitrine",
+    marca: "Galpões em Grafos",
     subtitulo: "Simulação 3D de otimização de armazenagem",
     resetarCamera: "Resetar câmera",
     ocultarPainel: "Ocultar painel",
@@ -66,8 +66,8 @@ export const TEXTOS = {
     qBaixa: "Baixa",
   },
   en: {
-    titulo: "Graph Picking — showcase",
-    marca: "Graph Picking",
+    titulo: "Graphing Warehouses — showcase",
+    marca: "Graphing Warehouses",
     subtitulo: "3D Warehouse Slotting Simulation",
     resetarCamera: "Reset view",
     ocultarPainel: "Hide panel",
@@ -132,15 +132,15 @@ export const TEXTOS = {
 
 export type Chave = keyof (typeof TEXTOS)["pt"];
 
-let atual: Idioma = "pt";
+let atual: Idioma = "en";
 
-/** `en` se o navegador prefere inglês antes do português; senão `pt`. */
+/** `pt` se o navegador prefere português antes do inglês; senão `en` (padrão). */
 export function idiomaInicial(preferidos: readonly string[]): Idioma {
   for (const lang of preferidos) {
     const base = lang.toLowerCase().slice(0, 2);
     if (base === "pt" || base === "en") return base;
   }
-  return "pt";
+  return "en";
 }
 
 export const idiomaAtual = () => atual;

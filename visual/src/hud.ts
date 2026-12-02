@@ -65,7 +65,7 @@ export function criarHud(raiz: HTMLElement, vitrine: Vitrine, chamadas: Chamadas
   let calor = false;
   let fonteCalor: FonteCalor = "final";
   let pausado = false;
-  let cenarioAtual: CenarioId | "local" = "corredores";
+  let cenarioAtual: CenarioId | "local" = "aisles";
   let erroUpload: string | null = null;
   let inspecaoAtual: InfoEstante | null = null;
   let painelOculto = false;
