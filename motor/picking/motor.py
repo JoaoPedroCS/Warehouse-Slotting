@@ -25,6 +25,7 @@ class Resultado:
     comparacao: list
     semente: int
     modelo: str = MODELO_PADRAO
+    parada: str = "aresta"
 
 
 def _comparar_projetos(avaliador, documento, busca, iteracoes, semente):
@@ -49,11 +50,12 @@ def _comparar_projetos(avaliador, documento, busca, iteracoes, semente):
 
 
 def simular(documento, skus, pedidos, iteracoes=ITERACOES, semente=SEMENTE,
-            minimo_pedidos=MINIMO_DE_PEDIDOS, modelo=MODELO_PADRAO):
+            minimo_pedidos=MINIMO_DE_PEDIDOS, modelo=MODELO_PADRAO, parada="aresta"):
     erros = grafo.validar(documento)
     if erros:
         raise grafo.GrafoInvalido(erros)
     rotas.verificar_politica(documento["route"]["policy"])
+    rotas.verificar_parada(parada)
     otimizador = busca_local.obter_modelo(modelo)
     if pedidos.n_pedidos <= minimo_pedidos:
         raise dados.EntradaInvalida(f"o histórico tem {pedidos.n_pedidos} pedidos com SKU da lista; "
@@ -62,11 +64,11 @@ def simular(documento, skus, pedidos, iteracoes=ITERACOES, semente=SEMENTE,
         raise dados.EntradaInvalida("o número de iterações não pode ser negativo")
     conferir_tamanho(documento)                      # antes de qualquer trabalho
     alocacao = empacotar(documento, skus, pedidos.penetracao)
-    avaliador = rotas.construir_avaliador(documento, alocacao, pedidos)
+    avaliador = rotas.construir_avaliador(documento, alocacao, pedidos, parada=parada)
     busca = otimizador(avaliador, iteracoes, semente)
     iteracoes_comparacao = 0 if modelo == "guloso" else iteracoes
     comparacao = _comparar_projetos(avaliador, documento, busca, iteracoes_comparacao, semente)
-    return Resultado(documento, skus, pedidos, alocacao, avaliador, busca, comparacao, semente, modelo)
+    return Resultado(documento, skus, pedidos, alocacao, avaliador, busca, comparacao, semente, modelo, parada)
 
 
 def main(argv=None):

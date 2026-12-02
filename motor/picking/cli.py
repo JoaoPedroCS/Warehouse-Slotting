@@ -5,7 +5,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from picking import busca_local, dados, grafo, motor, saida, vitrine
+from picking import busca_local, dados, grafo, motor, rotas, saida, vitrine
 
 
 @dataclass(frozen=True)
@@ -18,6 +18,7 @@ class ExecucaoResolvida:
     iteracoes: int
     semente: int
     minimo_pedidos: int = motor.MINIMO_DE_PEDIDOS
+    parada: str = "aresta"
     galpao: str | None = None
     layout: str | None = None
 
@@ -89,6 +90,7 @@ def _resolver_dados(entradas: list[str] | None, dados_dir: Path) -> tuple[list[P
 def resolver_execucao(args, raiz_projeto: Path) -> ExecucaoResolvida:
     """Valida opções e resolve caminhos de entrada/saída antes de carregar os CSVs."""
     busca_local.obter_modelo(args.modelo)
+    rotas.verificar_parada(args.parada)
     if args.seed < 0:
         raise dados.EntradaInvalida("a seed não pode ser negativa")
     if args.iteracoes < 0:
@@ -108,6 +110,7 @@ def resolver_execucao(args, raiz_projeto: Path) -> ExecucaoResolvida:
             iteracoes=args.iteracoes,
             semente=args.seed,
             minimo_pedidos=args.minimo_pedidos,
+            parada=args.parada,
         )
 
     if not args.galpao or not args.layout:
@@ -152,6 +155,7 @@ def resolver_execucao(args, raiz_projeto: Path) -> ExecucaoResolvida:
         iteracoes=args.iteracoes,
         semente=args.seed,
         minimo_pedidos=args.minimo_pedidos,
+        parada=args.parada,
         galpao=args.galpao,
         layout=args.layout,
     )
@@ -170,6 +174,8 @@ def _construir_parser() -> argparse.ArgumentParser:
     ap.add_argument("--dados", nargs="+", help="nome(s) ou caminho(s) de CSVs em sintetico/pedidos/ (padrão: todos)")
     ap.add_argument("--modelo", default=busca_local.MODELO_PADRAO,
                     help=f"modelo de otimização (padrão: {busca_local.MODELO_PADRAO}; opções: {', '.join(busca_local.listar_modelos())})")
+    ap.add_argument("--parada", default="aresta", choices=rotas.PARADAS_DISPONIVEIS,
+                    help="granularidade de parada em shortest: 'aresta' (rua inteira) ou 'baia' (meia-volta intra-rua)")
     ap.add_argument("--skus", help="caminho alternativo para skus.csv")
     ap.add_argument("--saida", help="pasta de saída (padrão: galpoes/<g>/layouts/<l>/resultados/<dados>_<modelo>)")
     ap.add_argument("--grafo", help="caminho direto para um layout.json (modo direto)")
@@ -248,6 +254,7 @@ def main(argv=None, raiz_projeto: Path | None = None) -> int:
             semente=execucao.semente,
             minimo_pedidos=execucao.minimo_pedidos,
             modelo=execucao.modelo,
+            parada=execucao.parada,
         )
         metricas = saida.gravar(resultado, execucao.saida.resolve())
         if args.vitrine:

@@ -168,7 +168,12 @@ def metricas(resultado):
     return {
         "grafo": {"nome": documento["meta"]["name"], "versao": documento["version"],
                   "sha256": hashlib.sha256(grafo.canonico(documento).encode("utf-8")).hexdigest()},
-        "parametros": {"modelo": resultado.modelo, "iteracoes": busca.iteracoes, "semente": resultado.semente},
+        "parametros": {
+            "modelo": resultado.modelo,
+            "iteracoes": busca.iteracoes,
+            "semente": resultado.semente,
+            **({"parada": resultado.parada} if resultado.parada != "aresta" else {}),
+        },
         "iteracoes_executadas": busca.iteracoes,
         "entrada": {"skus": len(resultado.skus.classe), "skus_sem_tipo": resultado.skus.sem_tipo,
                     "skus_sem_pedido": sum(s not in pedidos.penetracao for s in resultado.skus.classe),
