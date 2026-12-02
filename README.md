@@ -6,7 +6,9 @@ Este projeto responde a essa pergunta modelando o galpão como um grafo e otimiz
 
 ![Frota de robôs coletando pedidos no galpão 3D](visual/captura.gif)
 
-> **Resultado no galpão de exemplo:** a caminhada média por pedido cai de **129,3 m** para **73,8 m**. São **42,9% menos passos** só por reorganizar onde cada item fica, sem nenhuma obra, máquina ou contratação.
+> **Resultado no galpão de exemplo (validação fora da amostra, 70% treino / 30% teste):**
+> - No layout `corredores` (`parada="aresta"`), a caminhada média cai de **150,5 m** (`aleatorio_sku`, embaralhando SKUs por todas as vagas) e **129,3 m** (`ingenuo`) para **75,8 m** (**−49,64%** vs aleatório; **−41,39%** vs ingênuo).
+> - Com meia-volta intra-rua (`parada="baia"`) e corredor transversal (`corredores_transversal`), a média fora da amostra cai de **120,3 m** (`aleatorio_sku`) para **50,0 m** com `afinidade_sa` / `busca_local` (**−58,46%** vs aleatório), ganhando **+0,22 m/pedido** acima do `guloso` ABC.
 
 ---
 
@@ -36,12 +38,12 @@ Este projeto foi desenhado para usar **assistentes de IA como ponte entre o galp
 
 ### Por que isso funciona na prática: IA + validador determinístico
 
-A IA não precisa acertar o layout de primeira. O motor inclui um validador rigoroso que fecha o ciclo de feedback automaticamente:
+A IA não precisa acertar o layout de primeira. O motor inclui um validador rigoroso que fecha o ciclo de feedback automaticamente (veja o passo a passo completo em `docs/GUIA_IA.md` e um exemplo mínimo funcional em `galpoes/padrao/layouts/pequeno/layout.json`):
 
 1. **A IA gera os arquivos iniciais** lendo a documentação do schema (`motor/schema/grafo.md` e `motor/schema/graph.schema.json`).
-2. **O validador checa schema, referências, geometria e alcançabilidade** — recusando layouts impossíveis como estantes sobrepostas (`container.overlap`), corredor atravessando estante (`edge.crosses_container`), estante sem acesso até a entrada/saída (`container.unreachable`) ou ligação de fundo ausente (`route.back_corridor_missing`).
+2. **O validador checa schema, referências, geometria e alcançabilidade** (`motor/run.py --validar <layout.json> --json`) — recusando layouts impossíveis como estantes sobrepostas (`container.overlap`), corredor atravessando estante (`edge.crosses_container`), estante sem acesso até a entrada/saída (`container.unreachable`) ou ligação de fundo ausente (`route.back_corridor_missing`).
 3. **Cada erro vem com código e ponteiro JSON exato** do campo problemático, permitindo que a IA corrija o ponto específico e revalide até zerar os erros.
-4. **Com o layout validado**, o motor calcula o endereçamento e as métricas reais do galpão, e a visualização 3D serve como conferência rápida a olho para confirmar se o desenho gerado corresponde ao espaço físico.
+4. **Com o layout validado**, o motor calcula o endereçamento e as métricas reais do galpão (com `--minimo-pedidos` configurável para testes ou operações menores), e a visualização 3D serve como conferência rápida a olho para confirmar se o desenho gerado corresponde ao espaço físico.
 
 Além da modelagem inicial, a IA pode gerar **scripts locais de conversão reutilizáveis**, facilitando reotimizações periódicas (por exemplo, em viradas sazonais) direto a partir de novas exportações do ERP/WMS.
 
@@ -55,7 +57,7 @@ Uma visualização só vale alguma coisa se os números por trás estiverem cert
 - os percursos usados na visualização são conferidos em **milímetros** contra o cálculo do motor, em todo o histórico de pedidos;
 - contas feitas à mão, força bruta e testes de propriedade checam o motor de forma independente;
 - o validador recusa layouts impossíveis, como estantes sobrepostas ou um corredor atravessando uma estante;
-- são **mais de 390 testes automatizados** em Python e TypeScript.
+- são **mais de 450 testes automatizados** em Python e TypeScript (incluindo provas de contrato Python ↔ TypeScript, delta incremental em milímetros, divisão temporal sem vazamento e comparação por força bruta).
 
 E os dados são **100% sintéticos**: catálogo e pedidos gerados deterministicamente com padrões estatísticos da literatura (curva ABC, pedidos de tamanhos variados, produtos que costumam sair juntos), conferidos byte a byte por teste automatizado.
 
@@ -75,10 +77,12 @@ A ideia vale para qualquer lugar onde pessoas ou robôs buscam itens em pratelei
 
 O projeto traz uma página estática simples, que roda direto no navegador sem servidor, para ilustrar o galpão e os percursos calculados pelo motor:
 
-- **Percursos animados:** robôs percorrem as ruas conforme as rotas calculadas, da doca de entrada até a descarga.
-- **Antes × depois:** permite comparar lado a lado o mesmo pedido sem otimização e com o endereçamento otimizado.
-- **Mapa de calor:** colore as estantes pela procura para mostrar onde ficam os itens mais acessados.
-- **Controles básicos:** câmera livre, acompanhamento de robô, ajuste de velocidade (1×, 4× e 16×), interface em português e inglês e ajuste automático de qualidade gráfica (com opção de escolha no painel ou por `?q=baixo`, e diagnóstico em `?perf=1`).
+- **Percursos animados:** robôs percorrem as ruas conforme as rotas calculadas, da doca de entrada até a descarga, com botão **Pausar/Retomar** (ou tecla `Espaço`).
+- **Múltiplos cenários e arquivos locais:** seletor entre `corredores` e `corredores_transversal` (com coleta intra-rua `baia` e corredor transversal central), além de carregamento local de `layout.json` + `vitrine.json` com validação sob demanda.
+- **Antes × depois:** compara lado a lado o mesmo pedido sem otimização e com o endereçamento otimizado, com navegação **Anterior / Próximo / Maior ganho** e indicador explícito de que a animação usa uma amostra enquanto os KPIs refletem todo o histórico.
+- **Mapa de calor Antes × Depois:** colore as estantes pela procura e alterna entre os mapas **Antes** e **Depois** na mesma escala.
+- **Inspeção de estantes por clique:** clicar em qualquer estante abre os detalhes de classe, ocupação, SKUs e penetração Antes/Depois (`Esc` fecha).
+- **Controles e acessibilidade:** câmera livre, cartões de robôs navegáveis por teclado para acompanhar a câmera, ajuste de velocidade (`1×`, `4×`, `16×`), interface em português e inglês e ajuste automático de qualidade gráfica (ou `?q=baixo` e `?perf=1`).
 
 Para abrir na sua máquina (Node 24):
 
@@ -93,11 +97,9 @@ npm run dev        # abre em http://localhost:5173
 Este é um projeto vivo, e há bastante espaço para evoluir:
 
 - **Dados reais:** os parâmetros do gerador sintético vêm da literatura, não de uma operação real. Calibrar com dados de um armazém de verdade seria o próximo grande passo.
-- **Otimizador mais esperto:** hoje é uma busca local simples. Dá para ir além com _simulated annealing_, algoritmos genéticos ou um modelo que aproveite os produtos que costumam sair juntos.
-- **Percursos mais finos:** o robô atravessa a rua inteira quando entra nela. Permitir meia-volta no meio da rua deixaria o caminho ainda mais realista.
 - **Operação mais completa:** altura das prateleiras e ergonomia, reposição de estoque, ondas e lotes de pedidos, janelas de entrega.
 - **Tráfego de verdade:** os robôs evitam se atravessar, mas não há um modelo de congestionamento nem de tempo de espera.
-- **Mais galpões e um editor:** a visualização mostra um galpão de exemplo; adicionar múltiplos layouts e um editor visual interativo é um próximo passo natural.
+- **Editor visual interativo:** facilitar o desenho ou ajuste direto de layouts na própria interface web.
 - **Experiência em celular:** a visualização funciona melhor em telas grandes.
 
 Sugestões, ideias e contribuições são muito bem-vindas!
@@ -123,18 +125,28 @@ O motor recebe três entradas e devolve o endereçamento de cada SKU e as métri
 
 ### Rodando o motor
 
+Também é possível abrir tudo pronto em um DevContainer (`.devcontainer/devcontainer.json`, Python 3.14 + Node 24 + `uv`). Localmente:
+
 ```bash
 (cd motor && uv sync --frozen)               # Python 3.14, dependências fixadas
 motor/.venv/bin/python sintetico/gerar.py    # regenera os dados sintéticos (seed 1)
 motor/.venv/bin/python motor/run.py --galpao padrao --layout corredores --dados padrao
 ```
 
-Os resultados (`enderecamento.csv` e `metricas.json`) ficam em `galpoes/padrao/layouts/corredores/resultados/`. Use `--modelo guloso` para uma versão rápida e `--listar` para ver o que está disponível.
+Opções úteis da CLI:
+
+- `--validar <layout.json> --json`: valida apenas o grafo e retorna erros estruturados para automação/IA;
+- `--parada baia`: habilita coleta intra-rua (meia-volta e *largest gap*) em vez da rua inteira (`aresta`);
+- `--modelo afinidade_sa` (ou `guloso` / `busca_local`): usa afinidade por co-ocorrência + Simulated Annealing incremental;
+- `--split-teste 0.3 --aleatorio-sku`: avalia nos 30% finais fora da amostra e compara contra embaralhamento real por SKU (`10` seeds);
+- `PYTHONPATH=motor motor/.venv/bin/python motor/benchmarks/comparar.py`: reproduz a tabela comparativa completa fora da amostra.
+
+Os resultados (`enderecamento.csv` e `metricas.json`) ficam em `galpoes/padrao/layouts/<layout>/resultados/`. Use `--listar` para ver galpões, layouts e modelos disponíveis.
 
 Para regenerar os percursos que a visualização anima:
 
 ```bash
-motor/.venv/bin/python motor/run.py --galpao padrao --layout corredores --dados padrao \
+PYTHONPATH=motor motor/.venv/bin/python motor/run.py --galpao padrao --layout corredores --dados padrao \
   --iteracoes 500 --seed 1 --saida /tmp/corredores --vitrine
 cp /tmp/corredores/vitrine.json galpoes/padrao/layouts/corredores/vitrine.json
 ```
@@ -142,7 +154,8 @@ cp /tmp/corredores/vitrine.json galpoes/padrao/layouts/corredores/vitrine.json
 ### Testes
 
 ```bash
-PYTHONPATH=motor motor/.venv/bin/python -m pytest -q sintetico/tests motor/tests
+(cd motor && .venv/bin/ruff check picking tests benchmarks)
+PYTHONPATH=motor:. motor/.venv/bin/python -m pytest -q sintetico/tests motor/tests
 (cd visual && npm run typecheck && npm test && npm run build)
 ```
 
