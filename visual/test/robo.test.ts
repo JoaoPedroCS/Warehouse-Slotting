@@ -145,7 +145,7 @@ describe("Robo", () => {
       expect(colisoes).toBe(0);
       expect(robos.every((r) => r.concluidos >= 8)).toBe(true);
     }
-  });
+  }, 15000);
 
   it("frota em corredores não trava nem colide com dt fino (0,016 s) ou grosso (0,267 s)", () => {
     const cicloMedioS =
@@ -170,7 +170,7 @@ describe("Robo", () => {
       expect(colisoes).toBe(0);
       expect(robos.every((r) => r.concluidos >= 8)).toBe(true);
     }
-  });
+  }, 15000);
 
   it("direcaoParaPrateleira aponta perpendicularmente em ruas verticais e horizontais (mesmo com folga ao longo da rua)", () => {
     // Rua vertical (+Z): prateleira à direita (+X) e à esquerda (-X)

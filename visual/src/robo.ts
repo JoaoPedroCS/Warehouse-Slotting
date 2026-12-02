@@ -19,6 +19,9 @@ const T_REPOSICAO = 0.8;
 const ESPERA_CICLO_S = 1.5;
 const PAUSA_RECUO_S = 2.0;
 const MAX_RECUO_MM = 3000;
+const MAX_RECUO_ESCALADO_MM = 6000;
+const FOLGA_BOA_MM = 1500;
+const PROGRESSO_RESET_RECUO_MM = 500;
 const MIN_RECUO_MM = 450;
 export const ESCALA = 1.8; // o robô é desenhado 1,8× maior para ser notado de longe
 const BASE_CARRO = 0.3 * ESCALA;
@@ -118,11 +121,14 @@ export class Robo {
   private t = 0;
   private fechado = false;
   concluidos = 0;
+  private static seqRecuo = 0;
   private esperando = 0;
   private esperandoRetorno = 0;
   private recuoAlvo: number | null = null;
   private pausaRecuo = 0;
   private ultimoRecuo = 0;
+  private recuosSemProgresso = 0;
+  private sReferenciaRecuo = 0;
   private posicao = new THREE.Vector3();
   private heading = 0;
   private caixaPega = -1;
@@ -251,6 +257,8 @@ export class Robo {
     this.esperandoRetorno = 0;
     this.recuoAlvo = null;
     this.pausaRecuo = 0;
+    this.recuosSemProgresso = 0;
+    this.sReferenciaRecuo = 0;
     this.cargas.forEach((c) => (c.visible = false));
     const p0 = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, 0);
     if (this.fase === "espera") {
@@ -290,6 +298,8 @@ export class Robo {
     this.recuoAlvo = null;
     this.pausaRecuo = 0;
     this.ultimoRecuo = 0;
+    this.recuosSemProgresso = 0;
+    this.sReferenciaRecuo = 0;
     for (const o of [this.grupo, this.voo, this.destaque, ...this.caixasNaEsteira]) o.visible = false;
     this.rastro.limpar();
   }
@@ -332,6 +342,17 @@ export class Robo {
 
   private demaisCorpos(outros: Robo[]): CorpoRobo[] {
     return outros.filter((o) => o !== this).map((o) => o.corpo).filter((c): c is CorpoRobo => c !== null);
+  }
+
+  /** Corpos que o recuo precisa respeitar: os atuais e o destino de quem está se reposicionando (senão o recuo invade a vaga que ele vai ocupar). */
+  private obstaculosDeRecuo(outros: Robo[]): CorpoRobo[] {
+    const corpos = this.demaisCorpos(outros);
+    for (const o of outros) {
+      if (o === this || o.fase !== "reposicionando" || !o.corpo) continue;
+      const p = pontoNaFaixa(o.percurso.pontos, o.pontosFaixa, 0);
+      corpos.push({ id: o.id, x: p.x, y: p.y, angulo: p.direcao, direcao: p.direcao, parado: false });
+    }
+    return corpos;
   }
 
   atualizar(dt: number, outros: Robo[]) {
@@ -491,23 +512,25 @@ export class Robo {
     const aFrente = this.amostrarFrente(dt, meta);
     const relax = Math.min(1, Math.max(0, (this.esperando - 2) / 2));
     const margemMm = 90 - relax * 65; // 90 mm em movimento; se parado > 2 s, relaxa até 25 mm (50 mm totais livres)
-    const bloqueado = deveEsperar(eu, demaisEstados) || haConflitoFisico(meuCorpo, aFrente, demaisCorpos, margemMm);
-    this.esperando = bloqueado ? this.esperando + dt : 0;
-    if (bloqueado) return;
     const sNovo = Math.min(meta, this.s + VELOCIDADE_MM_S * dt);
     const pNovo = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, sNovo);
     let dAng = -pNovo.direcao - this.heading;
     dAng = Math.atan2(Math.sin(dAng), Math.cos(dAng));
     const nextHeading = this.heading + dAng * (1 - Math.exp(-36 * dt));
-    if (
+    // Todo motivo de bloqueio (inclusive a checagem da pose final) conta no mesmo contador de espera;
+    // senão o detector de deadlock nunca enxerga o robô como travado.
+    const bloqueado =
+      deveEsperar(eu, demaisEstados) ||
+      haConflitoFisico(meuCorpo, aFrente, demaisCorpos, margemMm) ||
       !estaLivre({ x: pNovo.x, y: pNovo.y, angulo: -this.heading }, demaisCorpos, 10) ||
-      !estaLivre({ x: pNovo.x, y: pNovo.y, angulo: -nextHeading }, demaisCorpos, 10)
-    ) {
-      this.esperando += dt;
-      return;
-    }
+      !estaLivre({ x: pNovo.x, y: pNovo.y, angulo: -nextHeading }, demaisCorpos, 10);
+    this.esperando = bloqueado ? this.esperando + dt : 0;
+    if (bloqueado) return;
     this.s = sNovo;
     if (this.s > this.sMax) this.sMax = this.s;
+    if (this.recuosSemProgresso > 0 && this.s >= this.sReferenciaRecuo + PROGRESSO_RESET_RECUO_MM) {
+      this.recuosSemProgresso = 0;
+    }
   }
 
   private static passoReversoSeguro(curX: number, curY: number, pose: PoseRobo, demais: CorpoRobo[]): boolean {
@@ -524,7 +547,7 @@ export class Robo {
     const proxS = Math.max(alvo, this.s - VELOCIDADE_MM_S * dt);
     const pAtual = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, this.s);
     const pProx = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, proxS);
-    const demais = this.demaisCorpos(outros);
+    const demais = this.obstaculosDeRecuo(outros);
     const sub = Math.max(2, Math.ceil((this.s - proxS) / 60));
     let seguro = Math.hypot(pProx.x - pAtual.x, pProx.y - pAtual.y) <= (this.s - proxS) * 1.6 + 200 && proxS < this.s - 1e-3;
     let prevX = pAtual.x, prevY = pAtual.y;
@@ -557,7 +580,7 @@ export class Robo {
 
   private espacoReverso(outros: Robo[], maxDist = 3600): number {
     if (this.fase !== "andando" || this.s <= 100) return 0;
-    const demais = this.demaisCorpos(outros);
+    const demais = this.obstaculosDeRecuo(outros);
     const pAtual = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, this.s);
     let prevX = pAtual.x, prevY = pAtual.y;
     let livre = 0;
@@ -635,7 +658,7 @@ export class Robo {
 
   /** Detecta ciclo de espera (deadlock) entre robôs travados e faz um deles recuar com segurança para liberar o cruzamento. */
   private static resolverCicloDeBloqueio(robos: Robo[], dt: number) {
-    if (robos.some((r) => r.recuoAlvo !== null || r.pausaRecuo > 0)) return;
+    if (robos.some((r) => r.recuoAlvo !== null)) return;
     const travados = new Map<number, Robo>();
     for (const r of robos) {
       const preso =
@@ -666,18 +689,55 @@ export class Robo {
       }
     }
     if (noCiclo.size < 2) return;
-    const candidatos = [...noCiclo]
-      .map((id) => {
-        const r = travados.get(id)!;
-        return { r, esp: r.espacoReverso(robos), recente: r.ultimoRecuo };
-      })
-      .filter((c) => c.esp >= MIN_RECUO_MM);
+    const alcancaCiclo = (inicio: number): boolean => {
+      const vis = new Set<number>();
+      const pilha = [...(adj.get(inicio) ?? [])];
+      while (pilha.length) {
+        const u = pilha.pop()!;
+        if (noCiclo.has(u)) return true;
+        if (vis.has(u)) continue;
+        vis.add(u);
+        for (const v of adj.get(u) ?? []) pilha.push(v);
+      }
+      return false;
+    };
+    const comEspaco = (ids: Iterable<number>) =>
+      [...ids]
+        .map((id) => {
+          const r = travados.get(id)!;
+          const maxRecuo = Math.min(MAX_RECUO_ESCALADO_MM, MAX_RECUO_MM * (r.recuosSemProgresso + 1));
+          const esp = r.espacoReverso(robos, maxRecuo);
+          return {
+            r,
+            esp,
+            maxRecuo,
+            tentativas: r.recuosSemProgresso,
+            folgaBoa: esp >= FOLGA_BOA_MM ? 1 : 0,
+            noCiclo: noCiclo.has(id) ? 1 : 0,
+            recente: r.ultimoRecuo,
+          };
+        })
+        .filter((c) => c.esp >= MIN_RECUO_MM);
+    // Candidatos: o ciclo e quem espera atrás dele (o fim da fila recua primeiro e abre espaço para os outros recuarem).
+    const alcanca = [...travados.keys()].filter((id) => !noCiclo.has(id) && alcancaCiclo(id));
+    const candidatos = comEspaco([...noCiclo, ...alcanca]);
     if (!candidatos.length) return;
-    candidatos.sort((a, b) => a.recente - b.recente || b.esp - a.esp || b.r.id - a.r.id);
+    // Evita starvation: prioriza quem ainda não recuou neste travamento, com folga boa e no ciclo, usando LRU no desempate.
+    candidatos.sort(
+      (a, b) =>
+        a.tentativas - b.tentativas ||
+        b.folgaBoa - a.folgaBoa ||
+        b.noCiclo - a.noCiclo ||
+        b.esp - a.esp ||
+        a.recente - b.recente ||
+        b.r.id - a.r.id,
+    );
     const escolhido = candidatos[0]!;
-    escolhido.r.recuoAlvo = Math.max(0, escolhido.r.s - Math.min(escolhido.esp, MAX_RECUO_MM));
+    if (escolhido.r.recuosSemProgresso === 0) escolhido.r.sReferenciaRecuo = escolhido.r.s;
+    escolhido.r.recuoAlvo = Math.max(0, escolhido.r.s - Math.min(escolhido.esp, escolhido.maxRecuo));
     escolhido.r.pausaRecuo = 0;
-    escolhido.r.ultimoRecuo++;
+    escolhido.r.recuosSemProgresso++;
+    escolhido.r.ultimoRecuo = ++Robo.seqRecuo;
   }
 
   private coletarSemDesvio = false;
@@ -686,6 +746,8 @@ export class Robo {
     this.fase = "coletando";
     this.coletarSemDesvio = semDesvio;
     this.t = 0;
+    this.recuosSemProgresso = 0;
+    this.sReferenciaRecuo = 0;
     this.caixaPega = -1;
     const parada = this.percurso.paradas[this.proxima]!;
     // só o arranjo otimizado mexe nas caixas das estantes; o ingênuo (outros endereços) só finge a coleta
@@ -758,6 +820,8 @@ export class Robo {
     this.fase = "descarregando";
     this.t = 0;
     this.fechado = true;
+    this.recuosSemProgresso = 0;
+    this.sReferenciaRecuo = 0;
   }
 
   private descarregar(outros: Robo[]) {
