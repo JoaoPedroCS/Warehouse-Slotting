@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { candidatas, canonico, ler, validar, type ErroGrafo } from "../src/grafo.ts";
+import { carregarVitrine } from "../src/dados.ts";
+import { candidatas, canonico, ler, validar, type ErroGrafo, type Grafo } from "../src/grafo.ts";
 
 const RAIZ_VISUAL = fileURLToPath(new URL("../", import.meta.url));
 const RAIZ = fileURLToPath(new URL("../../", import.meta.url));
@@ -103,6 +104,19 @@ if (TEM_MONOREPO) {
         const bruto = bytes(`${RAIZ}galpoes/padrao/layouts/${nome}/layout.json`);
         expect(errosDe(bruto)).toEqual([]);
         expect(canonico(ler(bruto).documento)).toBe(bruto.toString("utf-8"));
+      },
+    );
+
+    it.each(["corredores", "corredores_transversal"])(
+      "vitrine.json de %s confere com o layout e traz containers_ingenuo e meta",
+      (nome) => {
+        const layout = JSON.parse(readFileSync(`${RAIZ}galpoes/padrao/layouts/${nome}/layout.json`, "utf-8")) as Grafo;
+        const vitBruta = JSON.parse(readFileSync(`${RAIZ}galpoes/padrao/layouts/${nome}/vitrine.json`, "utf-8"));
+        const v = carregarVitrine(layout, vitBruta);
+        expect(v.pedidos.length).toBe(30);
+        expect(v.containers_ingenuo).toBeDefined();
+        expect(Object.keys(v.containers_ingenuo!)).toEqual(Object.keys(v.containers));
+        expect(v.meta?.total_pedidos).toBe(20000);
       },
     );
   });

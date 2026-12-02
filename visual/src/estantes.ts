@@ -2,12 +2,23 @@
 // Cada tipo reproduz sua estrutura industrial real usando InstancedMesh para manter poucos draw calls.
 import * as THREE from "three";
 import type { ContainerVitrine, Vitrine } from "./dados.ts";
-import type { Aresta, Container, Grafo, No, TipoContainer } from "./grafo.ts";
+import type { Aresta, Container, Grafo, No, TipoContainer } from "./canonico.ts";
 import { corDeCalor } from "./modos.ts";
 
 export type EstiloEstante = "prateleira" | "pallet" | "escaninho" | "vazia";
+export type FonteCalor = "final" | "ingenuo";
 
 export interface Retangulo { x: number; z: number; largura: number; profundidade: number } // metros; largura = eixo x
+
+export interface InfoEstante {
+  id: string;
+  classe: string | null;
+  penetracao: number;
+  penetracaoIngenuo: number;
+  skus: number;
+  usadas: number;
+  posicoes: number;
+}
 
 export interface ConfigEstante {
   altura: number;
@@ -19,12 +30,15 @@ export interface ConfigEstante {
 }
 
 export interface EstantesCena {
-  mapaDeCalor(ligado: boolean): void;
+  mapaDeCalor(ligado: boolean, fonte?: FonteCalor): void;
   niveisDe(container: string): number;
   alturaDoNivel(container: string, nivel: number): number;
   pegarCaixa(container: string, nivel: number): number;
   esconderCaixa(instancia: number): void;
   mostrarCaixa(instancia: number): void;
+  meshesInterativos: THREE.InstancedMesh[];
+  inspecionar(mesh: THREE.Object3D, instanceId: number): InfoEstante | null;
+  dispor(): void;
 }
 
 export const COR_ESTANTE = {
@@ -181,11 +195,12 @@ class Coletor {
 }
 
 interface FaixaRack {
-  penetracao: number;
+  info: InfoEstante;
   montantes: [number, number];
   longarinas: [number, number];
   pisos: [number, number];
   protetores: [number, number];
+  caixas: [number, number];
 }
 
 export function criarEstantes(
@@ -230,6 +245,7 @@ export function criarEstantes(
     const iniL = longarinas.count;
     const iniP = pisos.count;
     const iniPr = protetores.count;
+    const iniCx = caixas.count;
 
     const longoEmX = r.largura >= r.profundidade;
     const [comp, curto] = longoEmX ? [r.largura, r.profundidade] : [r.profundidade, r.largura];
@@ -504,25 +520,70 @@ export function criarEstantes(
       }
     }
 
+    const vIng = vitrine.containers_ingenuo?.[c.id];
     faixas.push({
-      penetracao: v?.penetracao ?? 0,
+      info: {
+        id: c.id,
+        classe: v?.classe ?? null,
+        penetracao: v?.penetracao ?? 0,
+        penetracaoIngenuo: vIng?.penetracao ?? 0,
+        skus: v?.skus.length ?? 0,
+        usadas: v?.usadas ?? 0,
+        posicoes: v?.posicoes ?? 0,
+      },
       montantes: [iniM, montantes.count],
       longarinas: [iniL, longarinas.count],
       pisos: [iniP, pisos.count],
       protetores: [iniPr, protetores.count],
+      caixas: [iniCx, caixas.count],
     });
   }
 
   const geoCaixa = new THREE.BoxGeometry(1, 1, 1);
-  const meshMontantes = montantes.construir(geoCaixa, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.32 }), scene);
-  const meshLongarinas = longarinas.construir(geoCaixa, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.26 }), scene);
-  const meshPisos = pisos.construir(geoCaixa, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.02 }), scene);
-  const meshProtetores = protetores.construir(geoCaixa, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 }), scene);
-  pallets.construir(geoCaixa, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02 }), scene);
-  const meshCaixas = caixas.construir(geoCaixa, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.04 }), scene);
+  const mats: THREE.Material[] = [
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.32 }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.26 }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.04 }),
+  ];
+  const meshMontantes = montantes.construir(geoCaixa, mats[0]!, scene);
+  const meshLongarinas = longarinas.construir(geoCaixa, mats[1]!, scene);
+  const meshPisos = pisos.construir(geoCaixa, mats[2]!, scene);
+  const meshProtetores = protetores.construir(geoCaixa, mats[3]!, scene);
+  const meshPallets = pallets.construir(geoCaixa, mats[4]!, scene);
+  const meshCaixas = caixas.construir(geoCaixa, mats[5]!, scene);
 
-  const pintar = (calor: boolean) => {
-    const maximo = Math.max(1, ...faixas.map((f) => f.penetracao));
+  const lookup = new Map<THREE.Object3D, Int16Array>();
+  const registrarLookup = (
+    mesh: THREE.InstancedMesh | null,
+    seletor: (f: FaixaRack) => [number, number],
+  ) => {
+    if (!mesh) return;
+    const arr = new Int16Array(mesh.count).fill(-1);
+    faixas.forEach((f, idxRack) => {
+      const [a, b] = seletor(f);
+      for (let i = a; i < b; i++) arr[i] = idxRack;
+    });
+    lookup.set(mesh, arr);
+  };
+  registrarLookup(meshMontantes, (f) => f.montantes);
+  registrarLookup(meshLongarinas, (f) => f.longarinas);
+  registrarLookup(meshPisos, (f) => f.pisos);
+  registrarLookup(meshProtetores, (f) => f.protetores);
+  registrarLookup(meshCaixas, (f) => f.caixas);
+
+  const meshesInterativos = [meshMontantes, meshLongarinas, meshPisos, meshProtetores, meshCaixas]
+    .filter((m): m is THREE.InstancedMesh => m !== null);
+
+  const temIngenuo = Boolean(vitrine.containers_ingenuo);
+  const pintar = (calor: boolean, fonte: FonteCalor = "final") => {
+    const maximo = Math.max(
+      1,
+      ...faixas.map((f) => Math.max(f.info.penetracao, temIngenuo ? f.info.penetracaoIngenuo : 0)),
+    );
+    const usarIngenuo = fonte === "ingenuo" && temIngenuo;
     const cor = new THREE.Color();
     const aplicar = (mesh: THREE.InstancedMesh | null, col: Coletor, faixa: [number, number], quente: [number, number, number] | null) => {
       if (!mesh) return;
@@ -537,7 +598,8 @@ export function criarEstantes(
       }
     };
     for (const f of faixas) {
-      const quente = f.penetracao > 0 ? corDeCalor(Math.sqrt(f.penetracao / maximo)) : null;
+      const pen = usarIngenuo ? f.info.penetracaoIngenuo : f.info.penetracao;
+      const quente = pen > 0 ? corDeCalor(Math.sqrt(pen / maximo)) : null;
       aplicar(meshMontantes, montantes, f.montantes, quente);
       aplicar(meshLongarinas, longarinas, f.longarinas, quente);
       aplicar(meshPisos, pisos, f.pisos, quente);
@@ -553,6 +615,20 @@ export function criarEstantes(
 
   return {
     mapaDeCalor: pintar,
+    meshesInterativos,
+    inspecionar(mesh: THREE.Object3D, instanceId: number): InfoEstante | null {
+      const arr = lookup.get(mesh);
+      if (!arr || instanceId < 0 || instanceId >= arr.length) return null;
+      const idx = arr[instanceId]!;
+      return idx >= 0 ? faixas[idx]!.info : null;
+    },
+    dispor() {
+      for (const m of [meshMontantes, meshLongarinas, meshPisos, meshProtetores, meshPallets, meshCaixas]) {
+        if (m) scene.remove(m);
+      }
+      geoCaixa.dispose();
+      for (const mat of mats) mat.dispose();
+    },
     niveisDe: (id: string) => configs.get(id)?.bins ?? 4,
     alturaDoNivel: (id: string, nivel: number) => {
       const cfg = configs.get(id);

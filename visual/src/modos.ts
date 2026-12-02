@@ -30,15 +30,39 @@ export class Disputa {
   get atual(): PedidoVitrine {
     return this.pedidos[this.indice]!;
   }
+  get posicao(): { atual: number; total: number } {
+    return { atual: this.indice + 1, total: this.pedidos.length };
+  }
   get completa(): boolean {
     return this.fim.ingenuo && this.fim.final;
   }
   terminou(papel: Papel) {
     this.fim[papel] = true;
   }
-  avancar() {
-    this.indice = (this.indice + 1) % this.pedidos.length;
+  irPara(indice: number) {
+    const total = this.pedidos.length;
+    if (!total) return;
+    this.indice = ((indice % total) + total) % total;
     this.fim = { ingenuo: false, final: false };
+  }
+  anterior() {
+    this.irPara(this.indice - 1);
+  }
+  avancar() {
+    this.irPara(this.indice + 1);
+  }
+  maiorGanho() {
+    let melhor = 0;
+    let melhorGanho = -Infinity;
+    for (let i = 0; i < this.pedidos.length; i++) {
+      const p = this.pedidos[i]!;
+      const g = ganhoPct(p.ingenuo.distancia_mm, p.final.distancia_mm);
+      if (g > melhorGanho) {
+        melhorGanho = g;
+        melhor = i;
+      }
+    }
+    this.irPara(melhor);
   }
   resumo() {
     const p = this.atual;

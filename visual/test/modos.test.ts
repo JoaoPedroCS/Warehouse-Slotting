@@ -48,12 +48,26 @@ describe("Disputa (antes × depois)", () => {
   });
   it("avançar passa ao próximo pedido da amostra e volta ao primeiro no fim", () => {
     const d = new Disputa(pedidos);
+    expect(d.posicao).toEqual({ atual: 1, total: 2 });
     d.terminou("final");
     d.terminou("ingenuo");
     d.avancar();
     expect(d.atual.pedido).toBe(2);
+    expect(d.posicao).toEqual({ atual: 2, total: 2 });
     expect(d.completa).toBe(false);
     d.avancar();
+    expect(d.atual.pedido).toBe(1);
+    d.anterior();
+    expect(d.atual.pedido).toBe(2);
+  });
+
+  it("maiorGanho e irPara navegam diretamente", () => {
+    const lista = [pedido(1, 100, 90), pedido(2, 200, 100), pedido(3, 150, 120)];
+    const d = new Disputa(lista);
+    d.maiorGanho();
+    expect(d.atual.pedido).toBe(2);
+    expect(d.posicao).toEqual({ atual: 2, total: 3 });
+    d.irPara(0);
     expect(d.atual.pedido).toBe(1);
   });
 });

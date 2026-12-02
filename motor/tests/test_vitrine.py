@@ -187,19 +187,49 @@ def test_recusa_comprimento_fixado(resultado):
         vitrine.montar(res)
 
 
-def test_recusa_politica_serpentine(resultado):
+def test_suporta_politica_serpentine(resultado):
     doc = copy.deepcopy(resultado.documento)
     doc["route"] = {"policy": "serpentine", "entry": "H00", "exit": "H00",
                     "aisles": [f"A{k:02d}" for k in range(1, 11)],
                     "crossings": [f"X{k:02d}" for k in range(1, 11)], "lastAisleEven": True}
     res = motor.simular(doc, resultado.skus, resultado.pedidos, modelo="guloso", semente=1)
-    with pytest.raises(ValueError, match="shortest"):
-        vitrine.montar(res)
+    ctx = vitrine.Contexto(res, res.busca.arranjo)
+    esp = ctx.fixada.distancias_mm(res.busca.arranjo)
+    obt = np.array([ctx.percurso(p).distancia_mm for p in range(0, 2000, 3)])
+    assert np.array_equal(obt, esp[:2000:3])
+
+
+def test_suporta_parada_baia_e_excursao(resultado):
+    res_baia = motor.simular(
+        resultado.documento, resultado.skus, resultado.pedidos,
+        modelo="guloso", parada="baia", semente=1,
+    )
+    ctx = vitrine.Contexto(res_baia, res_baia.busca.arranjo)
+    esp = ctx.fixada.distancias_mm(res_baia.busca.arranjo)
+    obt = np.array([ctx.percurso(p).distancia_mm for p in range(0, 2000, 5)])
+    assert np.array_equal(obt, esp[:2000:5])
+
+    v = vitrine.montar(res_baia, n_pedidos=10, semente=1)
+    assert v["meta"]["parada"] == "baia" and v["meta"]["modelo"] == "guloso"
+    assert len(v["containers_ingenuo"]) == len(v["containers"])
+
+    # Testa área auxiliar / excursão (em corredores com excursão declarada)
+    doc_exc = copy.deepcopy(resultado.documento)
+    doc_exc["nodes"].append({"id": "AUX0", "x": 0, "y": 5000})
+    doc_exc["edges"].append({
+        "id": "EX_AUX", "kind": "excursion", "from": "H00", "to": "AUX0",
+        "direction": "both", "host": "X01", "lengthMm": 5000,
+    })
+    res_exc = motor.simular(doc_exc, resultado.skus, resultado.pedidos, modelo="guloso", semente=1)
+    v_exc = vitrine.montar(res_exc, n_pedidos=10, semente=1)
+    assert len(v_exc["pedidos"]) == 10
 
 
 def test_vitrine_tem_o_contrato(resultado):
     v = vitrine.montar(resultado)
     assert v["versao"] == 1 and len(v["pedidos"]) == 30 and len(v["containers"]) == 140
+    assert len(v["containers_ingenuo"]) == 140
+    assert v["meta"]["amostra_pedidos"] == 30 and v["meta"]["total_pedidos"] == resultado.busca.pedidos_ativos
     assert v["layout"]["sha256"] == __import__("hashlib").sha256(grafo.canonico(resultado.documento).encode()).hexdigest()
     for p in v["pedidos"]:
         for chave in ("final", "ingenuo"):

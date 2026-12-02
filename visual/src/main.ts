@@ -2,9 +2,9 @@
 import layoutBruto from "../../galpoes/padrao/layouts/corredores/layout.json";
 import vitrineBruta from "../../galpoes/padrao/layouts/corredores/vitrine.json";
 import { seguirRobo, type V3 } from "./camera.ts";
+import type { Grafo } from "./canonico.ts";
 import { criarCena } from "./cena.ts";
-import { carregarVitrine, type Vitrine } from "./dados.ts";
-import type { Grafo } from "./grafo.ts";
+import { carregarCenario, carregarVitrine, type CenarioId, type Vitrine } from "./dados.ts";
 import { criarHud, type EscolhaQualidade, type ModoVitrine } from "./hud.ts";
 import { Disputa } from "./modos.ts";
 import { criarPainelPerf, resumir } from "./perf.ts";
@@ -50,16 +50,14 @@ function lerEscolhaSalva(): EscolhaQualidade {
   }
 }
 
-function iniciar() {
-  definirIdioma(idiomaInicial(navigator.languages?.length ? navigator.languages : [navigator.language]));
-  if (!temWebGL()) return avisar(t("semWebgl"));
-  const layout = layoutBruto as unknown as Grafo;
-  let vitrine: Vitrine;
-  try {
-    vitrine = carregarVitrine(layout, vitrineBruta);
-  } catch (e) {
-    return avisar(t("dadosNaoConferem", (e as Error).message));
-  }
+let limparSessaoAtual: (() => void) | null = null;
+const atualizarPerf = typeof window !== "undefined" && new URLSearchParams(location.search).get("perf") === "1"
+  ? criarPainelPerf(document.body)
+  : null;
+
+function montarSessao(layout: Grafo, vitrine: Vitrine, cenarioId: CenarioId | "local") {
+  limparSessaoAtual?.();
+  limparSessaoAtual = null;
 
   // qualidade: ?q= (não salva) > escolha salva > automática (palpite pelo hardware + correção pelo FPS medido)
   const sinais = {
@@ -76,7 +74,8 @@ function iniciar() {
   // frota: 5 robôs em loop pela amostra; antes × depois: 2 robôs que fazem o mesmo pedido, um de cada arranjo
   const filas = frota(vitrine.pedidos, N_ROBOS);
   const cicloMedioS =
-    vitrine.pedidos.reduce((s, p) => s + comprimento(p.final.pontos) / VELOCIDADE_MM_S + p.final.paradas.length * PAUSA_COLETA_S, 0) / vitrine.pedidos.length;
+    vitrine.pedidos.reduce((s, p) => s + comprimento(p.final.pontos) / VELOCIDADE_MM_S + p.final.paradas.length * PAUSA_COLETA_S, 0) /
+    Math.max(1, vitrine.pedidos.length);
   const robos = filas.map((f) => new Robo(f.robo, CORES[f.robo % CORES.length]!, f, cena, cicloMedioS));
   const vazia = { robo: 0, pedidos: [vitrine.pedidos[0]!], fase: 0 }; // o pedido real chega em `ativar`
   let disputa = new Disputa(vitrine.pedidos);
@@ -88,6 +87,7 @@ function iniciar() {
 
   let modo: ModoVitrine = "frota";
   let velocidade = 1;
+  let pausado = false;
   let seguindo: number | null = null;
   const ativos = (): Robo[] => (modo === "frota" ? robos : [duo.ingenuo, duo.final]);
 
@@ -113,7 +113,7 @@ function iniciar() {
   const hud = criarHud(document.getElementById("hud")!, vitrine, {
     aoVelocidade: (x) => (velocidade = x),
     aoModo: trocarModo,
-    aoCalor: (ligado) => cena.mapaDeCalor(ligado),
+    aoCalor: (ligado, fonte) => cena.mapaDeCalor(ligado, fonte),
     aoIdioma: () => {
       definirIdioma(idiomaAtual() === "pt" ? "en" : "pt");
       hud.montar(modo, ativos().length);
@@ -142,9 +142,57 @@ function iniciar() {
         /* armazenamento indisponível: vale só nesta visita */
       }
     },
+    aoPausar: (novoPausado) => {
+      pausado = novoPausado;
+    },
+    aoDisputaAcao: (acao) => {
+      if (modo !== "disputa") return;
+      if (acao === "anterior") disputa.anterior();
+      else if (acao === "maior_ganho") disputa.maiorGanho();
+      else disputa.avancar();
+      comecarDisputa();
+    },
+    aoSelecionarCenario: async (id) => {
+      try {
+        const carregado = await carregarCenario(id);
+        montarSessao(carregado.layout, carregado.vitrine, id);
+      } catch (e) {
+        hud.definirErroUpload?.(t("erroUpload", (e as Error).message));
+      }
+    },
+    aoCarregarLocal: async (arquivos) => {
+      hud.definirErroUpload?.(null);
+      try {
+        const { ler, validar } = await import("./grafo.ts");
+        let novoLayout: Grafo | null = null;
+        let brutoVitrine: unknown = null;
+        for (const arq of Array.from(arquivos)) {
+          const texto = await arq.text();
+          const { documento, erros } = ler(texto);
+          if (erros.length) throw new Error(erros[0]!.mensagem);
+          const obj = documento as Record<string, unknown>;
+          if (obj?.format === "picking-graph") {
+            const vErros = validar(documento);
+            if (vErros.length) throw new Error(`${vErros[0]!.codigo}: ${vErros[0]!.mensagem}`);
+            novoLayout = documento as Grafo;
+          } else if (obj?.versao === 1) {
+            brutoVitrine = obj;
+          }
+        }
+        const layoutAlvo = novoLayout ?? layout;
+        if (!brutoVitrine) throw new Error("selecione também um arquivo vitrine.json válido");
+        const novaVitrine = carregarVitrine(layoutAlvo, brutoVitrine);
+        montarSessao(layoutAlvo, novaVitrine, "local");
+      } catch (e) {
+        hud.definirErroUpload?.(t("erroUpload", (e as Error).message));
+      }
+    },
   });
+
   hud.definirQualidade(escolhaQ, nomePerfil);
+  hud.definirCenario?.(cenarioId);
   hud.montar("frota", N_ROBOS);
+  cena.aoSelecionarEstante((info) => hud.definirInspecao?.(info));
   robos.forEach((r, i) => r.ativar(filas[i]!.fase * cicloMedioS));
   duo.ingenuo.desativar();
   duo.final.desativar();
@@ -152,19 +200,39 @@ function iniciar() {
   // voo de introdução (pulado com prefers-reduced-motion); qualquer gesto do usuário o interrompe
   voo = matchMedia("(prefers-reduced-motion: reduce)").matches ? null : cena.iniciarVoo(3.4);
   const canvas = cena.camera ? document.querySelector("#cena canvas")! : document.body;
-  canvas.addEventListener("wheel", () => (voo = null), { passive: true });
+  const onWheel = () => (voo = null);
+  canvas.addEventListener("wheel", onWheel, { passive: true });
 
   // seguir um robô: a câmera acompanha o movimento dele; arrastar a cena solta
   let arrasto: { x: number; y: number } | null = null;
-  canvas.addEventListener("pointerdown", (e) => {
+  const onCanvasDown = (e: Event) => {
     voo = null;
     arrasto = { x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY };
-  });
-  canvas.addEventListener("pointermove", (e) => {
+  };
+  const onCanvasMove = (e: Event) => {
     const p = e as PointerEvent;
     if (arrasto && seguindo !== null && Math.hypot(p.clientX - arrasto.x, p.clientY - arrasto.y) > 6) seguindo = null;
-  });
-  window.addEventListener("pointerup", () => (arrasto = null));
+  };
+  const onWindowUp = () => (arrasto = null);
+  canvas.addEventListener("pointerdown", onCanvasDown);
+  canvas.addEventListener("pointermove", onCanvasMove);
+  window.addEventListener("pointerup", onWindowUp);
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON") {
+      if (e.code === "Escape") hud.definirInspecao?.(null);
+      return;
+    }
+    if (e.code === "Space" && !e.repeat) {
+      e.preventDefault();
+      pausado = !pausado;
+      hud.definirPausa?.(pausado);
+    } else if (e.code === "Escape") {
+      hud.definirInspecao?.(null);
+    }
+  };
+  window.addEventListener("keydown", onKeyDown);
 
   const camPos: V3 = [0, 0, 0];
   const camAlvo: V3 = [0, 0, 0];
@@ -176,17 +244,24 @@ function iniciar() {
   let ignorarAte = inicio + AQUECIMENTO_MS;
   let proximaAvaliacao = ignorarAte + PERIODO_ADAPTACAO_MS;
   let descartarProximo = false;
-  document.addEventListener("visibilitychange", () => (descartarProximo = true));
-  const atualizarPerf = new URLSearchParams(location.search).get("perf") === "1" ? criarPainelPerf(document.body) : null;
+  const onVis = () => (descartarProximo = true);
+  document.addEventListener("visibilitychange", onVis);
   let ultimoPerf = 0;
 
   let anterior = performance.now();
   let ultimoHud = 0;
   let primeiroQuadro = true;
+  let rafId = 0;
+  let encerrado = false;
+
   const quadro = (agora: number) => {
+    if (encerrado) return;
     // perfis de 30 fps pulam quadros (tela de 60 Hz: um sim, outro não); nos demais não há teto
     const alvo = cena.perfil.fpsAlvo;
-    if (alvo < 60 && agora - anterior < (1000 / alvo) * 0.9) return void requestAnimationFrame(quadro);
+    if (alvo < 60 && agora - anterior < (1000 / alvo) * 0.9) {
+      rafId = requestAnimationFrame(quadro);
+      return;
+    }
     const ms = agora - anterior;
     const real = Math.min(0.1, ms / 1000);
     const dt = real * velocidade;
@@ -209,14 +284,16 @@ function iniciar() {
     }
 
     const lista = ativos();
-    const passos = Math.min(cena.perfil.subpassosMax, Math.max(1, Math.ceil(dt / 0.05)));
-    for (let i = 0; i < passos; i++) for (const r of lista) r.atualizar(dt / passos, modo === "frota" ? lista : []);
+    if (!pausado) {
+      const passos = Math.min(cena.perfil.subpassosMax, Math.max(1, Math.ceil(dt / 0.05)));
+      for (let i = 0; i < passos; i++) for (const r of lista) r.atualizar(dt / passos, modo === "frota" ? lista : []);
 
-    if (modo === "disputa" && disputa.completa) {
-      pausaDisputa += real;
-      if (pausaDisputa > PAUSA_DISPUTA_S) {
-        disputa.avancar();
-        comecarDisputa();
+      if (modo === "disputa" && disputa.completa) {
+        pausaDisputa += real;
+        if (pausaDisputa > PAUSA_DISPUTA_S) {
+          disputa.avancar();
+          comecarDisputa();
+        }
       }
     }
 
@@ -244,6 +321,7 @@ function iniciar() {
         rotulos: modo === "disputa" ? [t("ingenuoRotulo"), t("finalRotulo")] : undefined,
         concluidos: robos.reduce((s, x) => s + x.concluidos, 0),
         disputa: modo === "disputa" && disputa.completa ? { ganhoPct: r.ganhoPct, ingenuoMm: r.ingenuoMm, finalMm: r.finalMm } : null,
+        disputaPosicao: disputa.posicao,
         seguindo,
       });
     }
@@ -261,9 +339,35 @@ function iniciar() {
       const i = cena.info();
       atualizarPerf(resumir(amostras), { chamadas: i.chamadas, triangulos: i.triangulos, perfil: cena.perfil.nome, pixelRatio: Math.min(window.devicePixelRatio, cena.perfil.pixelRatioMax) });
     }
-    requestAnimationFrame(quadro);
+    rafId = requestAnimationFrame(quadro);
   };
-  requestAnimationFrame(quadro);
+
+  limparSessaoAtual = () => {
+    encerrado = true;
+    cancelAnimationFrame(rafId);
+    canvas.removeEventListener("wheel", onWheel);
+    canvas.removeEventListener("pointerdown", onCanvasDown);
+    canvas.removeEventListener("pointermove", onCanvasMove);
+    window.removeEventListener("pointerup", onWindowUp);
+    window.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("visibilitychange", onVis);
+    cena.dispor();
+  };
+
+  rafId = requestAnimationFrame(quadro);
+}
+
+function iniciar() {
+  definirIdioma(idiomaInicial(navigator.languages?.length ? navigator.languages : [navigator.language]));
+  if (!temWebGL()) return avisar(t("semWebgl"));
+  const layout = layoutBruto as unknown as Grafo;
+  let vitrine: Vitrine;
+  try {
+    vitrine = carregarVitrine(layout, vitrineBruta);
+  } catch (e) {
+    return avisar(t("dadosNaoConferem", (e as Error).message));
+  }
+  montarSessao(layout, vitrine, "corredores");
 }
 
 iniciar();

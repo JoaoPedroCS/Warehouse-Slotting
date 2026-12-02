@@ -6,12 +6,12 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { Vitrine } from "./dados.ts";
 import { ALTURA_PAREDE, criarAmbiente } from "./ambiente.ts";
 import { enquadrar, giroDosDedos, limitarAltura, limitesDeZoom, posicaoDoVoo, type V3 } from "./camera.ts";
-import { ALTURA_ESTANTE, COR_ESTANTE, criarEstantes, type Retangulo } from "./estantes.ts";
-import type { Container, Grafo, TipoContainer } from "./grafo.ts";
+import { ALTURA_ESTANTE, COR_ESTANTE, criarEstantes, type FonteCalor, type InfoEstante, type Retangulo } from "./estantes.ts";
+import type { Container, Grafo, TipoContainer } from "./canonico.ts";
 import { mesclarPorMaterial } from "./mesclar.ts";
 import type { Perfil } from "./qualidade.ts";
 
-export { ALTURA_ESTANTE, type Retangulo };
+export { ALTURA_ESTANTE, type FonteCalor, type InfoEstante, type Retangulo };
 const M = 0.001;
 
 export const COR = {
@@ -46,7 +46,9 @@ export interface Cena {
   camera: THREE.PerspectiveCamera;
   controles: OrbitControls;
   /** Mapa de calor: colore as estantes pela penetração dos SKUs (ou volta às cores normais). */
-  mapaDeCalor(ligado: boolean): void;
+  mapaDeCalor(ligado: boolean, fonte?: FonteCalor): void;
+  /** Clique em uma estante: devolve os detalhes por raycasting (ou null se clicou fora). */
+  aoSelecionarEstante(cb: ((info: InfoEstante | null) => void) | null): void;
   /** Voo de introdução: começa longe e alto e pousa na vista inicial; devolve a função que avança `dt` segundos. */
   iniciarVoo(duracaoS: number): (dt: number) => boolean;
   /** Volta a câmera para a vista inicial enquadrando o galpão e as docas. */
@@ -61,6 +63,8 @@ export interface Cena {
   carregarExterno(): Promise<void>;
   /** Contadores do renderizador (draw calls, triângulos...) para o painel `?perf=1`. */
   info(): { chamadas: number; triangulos: number; geometrias: number; texturas: number };
+  /** Libera listeners, recursos GPU e canvas para troca de cenário ou encerramento. */
+  dispor(): void;
 }
 
 export function criarCena(pai: HTMLElement, layout: Grafo, vitrine: Vitrine, perfilInicial: Perfil): Cena {
@@ -168,10 +172,16 @@ export function criarCena(pai: HTMLElement, layout: Grafo, vitrine: Vitrine, per
     return a && b && dedos.size === 2 ? [a, b] : null;
   };
   const eixoY = new THREE.Vector3(0, 1, 0);
-  el.addEventListener("pointerdown", (e) => {
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let cliqueInicio: { x: number; y: number } | null = null;
+  let onSelecionar: ((info: InfoEstante | null) => void) | null = null;
+
+  const onPointerDown = (e: PointerEvent) => {
     if (e.pointerType === "touch") dedos.set(e.pointerId, [e.clientX, e.clientY]);
-  });
-  el.addEventListener("pointermove", (e) => {
+    cliqueInicio = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+  };
+  const onPointerMove = (e: PointerEvent) => {
     if (e.pointerType !== "touch" || !dedos.has(e.pointerId)) return;
     const antes = par();
     dedos.set(e.pointerId, [e.clientX, e.clientY]);
@@ -179,8 +189,24 @@ export function criarCena(pai: HTMLElement, layout: Grafo, vitrine: Vitrine, per
     if (!antes || !agora) return;
     const giro = giroDosDedos(antes, agora);
     camera.position.sub(controles.target).applyAxisAngle(eixoY, giro).add(controles.target);
-  });
-  const soltar = (e: PointerEvent) => dedos.delete(e.pointerId);
+  };
+  const soltar = (e: PointerEvent) => {
+    dedos.delete(e.pointerId);
+    if (e.type === "pointerup" && cliqueInicio && onSelecionar && Math.hypot(e.clientX - cliqueInicio.x, e.clientY - cliqueInicio.y) <= 5) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(caixas.meshesInterativos, false);
+        const primeiro = hits.find((h) => h.instanceId !== undefined);
+        const info = primeiro ? caixas.inspecionar(primeiro.object, primeiro.instanceId!) : null;
+        onSelecionar(info);
+      }
+    }
+    cliqueInicio = null;
+  };
+  el.addEventListener("pointerdown", onPointerDown);
+  el.addEventListener("pointermove", onPointerMove);
   el.addEventListener("pointerup", soltar);
   el.addEventListener("pointercancel", soltar);
 
@@ -192,12 +218,13 @@ export function criarCena(pai: HTMLElement, layout: Grafo, vitrine: Vitrine, per
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
-  redimensionar();
-  aplicarVistaInicial();
-  window.addEventListener("resize", () => {
+  const onResize = () => {
     redimensionar();
     controles.minDistance = limitesDeZoom(camera.position.distanceTo(controles.target)).min;
-  });
+  };
+  redimensionar();
+  aplicarVistaInicial();
+  window.addEventListener("resize", onResize);
 
   let quadros = 0;
   const gastarMateriais = (f: (m: THREE.Material) => void) =>
@@ -264,7 +291,35 @@ export function criarCena(pai: HTMLElement, layout: Grafo, vitrine: Vitrine, per
     esteira: estacao,
     camera,
     controles,
-    ...caixas,
+    mapaDeCalor: caixas.mapaDeCalor,
+    niveisDe: caixas.niveisDe,
+    alturaDoNivel: caixas.alturaDoNivel,
+    pegarCaixa: caixas.pegarCaixa,
+    esconderCaixa: caixas.esconderCaixa,
+    mostrarCaixa: caixas.mostrarCaixa,
+    aoSelecionarEstante(cb) {
+      onSelecionar = cb;
+    },
+    dispor() {
+      window.removeEventListener("resize", onResize);
+      el.removeEventListener("pointerdown", onPointerDown);
+      el.removeEventListener("pointermove", onPointerMove);
+      el.removeEventListener("pointerup", soltar);
+      el.removeEventListener("pointercancel", soltar);
+      controles.dispose();
+      caixas.dispor();
+      scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        mesh.geometry?.dispose?.();
+        const mat = mesh.material;
+        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+        else mat?.dispose?.();
+      });
+      envTex?.dispose();
+      sol.shadow.map?.dispose();
+      renderer.dispose();
+      el.remove();
+    },
     resetarCamera: aplicarVistaInicial,
     iniciarVoo(duracaoS: number) {
       const para = inicial.posicao;
