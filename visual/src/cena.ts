@@ -227,6 +227,7 @@ export function criarCena(pai: HTMLElement, layout: Grafo, vitrine: Vitrine, per
   window.addEventListener("resize", onResize);
 
   let quadros = 0;
+  let disposto = false;
   const gastarMateriais = (f: (m: THREE.Material) => void) =>
     scene.traverse((o) => {
       const mat = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
@@ -272,6 +273,7 @@ export function criarCena(pai: HTMLElement, layout: Grafo, vitrine: Vitrine, per
     aplicarPerfil,
     async carregarExterno() {
       const { criarDocasEExterno } = await import("./docas.ts");
+      if (disposto) return;
       criarDocasEExterno(scene, predio);
       const docas = scene.getObjectByName("docas-externo")!;
       mesclarPorMaterial(docas);
@@ -301,6 +303,7 @@ export function criarCena(pai: HTMLElement, layout: Grafo, vitrine: Vitrine, per
       onSelecionar = cb;
     },
     dispor() {
+      disposto = true;
       window.removeEventListener("resize", onResize);
       el.removeEventListener("pointerdown", onPointerDown);
       el.removeEventListener("pointermove", onPointerMove);

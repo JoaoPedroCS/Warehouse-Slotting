@@ -51,11 +51,13 @@ function lerEscolhaSalva(): EscolhaQualidade {
 }
 
 let limparSessaoAtual: (() => void) | null = null;
+let sessaoSeq = 0;
 const atualizarPerf = typeof window !== "undefined" && new URLSearchParams(location.search).get("perf") === "1"
   ? criarPainelPerf(document.body)
   : null;
 
 function montarSessao(layout: Grafo, vitrine: Vitrine, cenarioId: CenarioId | "local") {
+  const minhaSessao = ++sessaoSeq;
   limparSessaoAtual?.();
   limparSessaoAtual = null;
 
@@ -155,9 +157,10 @@ function montarSessao(layout: Grafo, vitrine: Vitrine, cenarioId: CenarioId | "l
     aoSelecionarCenario: async (id) => {
       try {
         const carregado = await carregarCenario(id);
+        if (minhaSessao !== sessaoSeq) return;
         montarSessao(carregado.layout, carregado.vitrine, id);
       } catch (e) {
-        hud.definirErroUpload?.(t("erroUpload", (e as Error).message));
+        if (minhaSessao === sessaoSeq) hud.definirErroUpload?.(t("erroUpload", (e as Error).message));
       }
     },
     aoCarregarLocal: async (arquivos) => {

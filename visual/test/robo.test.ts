@@ -7,18 +7,23 @@ import { retanguloDe, type Cena } from "../src/cena.ts";
 import { carregarVitrine } from "../src/dados.ts";
 import type { Grafo } from "../src/grafo.ts";
 import { colidemOBB, comprimento, frota } from "../src/percurso.ts";
-import { direcaoParaPrateleira, Robo } from "../src/robo.ts";
+import { direcaoParaPrateleira, Robo, VELOCIDADE_MM_S } from "../src/robo.ts";
 
 const PASTA = fileURLToPath(new URL("../../galpoes/padrao/layouts/corredores/", import.meta.url));
 const layout = JSON.parse(readFileSync(`${PASTA}layout.json`, "utf-8")) as Grafo;
 const vitrine = carregarVitrine(layout, JSON.parse(readFileSync(`${PASTA}vitrine.json`, "utf-8")));
 const tipos = new Map(layout.containerTypes.map((t) => [t.id, t]));
 
-function cenaFalsa() {
+const PASTA_TRANSVERSAL = fileURLToPath(new URL("../../galpoes/padrao/layouts/corredores_transversal/", import.meta.url));
+const layoutTransversal = JSON.parse(readFileSync(`${PASTA_TRANSVERSAL}layout.json`, "utf-8")) as Grafo;
+const vitrineTransversal = carregarVitrine(layoutTransversal, JSON.parse(readFileSync(`${PASTA_TRANSVERSAL}vitrine.json`, "utf-8")));
+
+function cenaFalsa(grafo: Grafo = layout) {
+  const tiposGrafo = grafo === layout ? tipos : new Map(grafo.containerTypes.map((t) => [t.id, t]));
   const escondidas = new Set<number>();
   const cena = {
     scene: new THREE.Scene(),
-    retangulos: new Map(layout.containers.map((c) => [c.id, retanguloDe(c, tipos.get(c.type)!)])),
+    retangulos: new Map(grafo.containers.map((c) => [c.id, retanguloDe(c, tiposGrafo.get(c.type)!)])),
     niveisDe: () => 4,
     alturaDoNivel: (_: string, n: number) => 0.6 + n,
     pegarCaixa: (c: string, n: number) => (escondidas.has(n) ? -1 : n + c.length * 100),
@@ -103,6 +108,68 @@ describe("Robo", () => {
     }
     expect(colisoes).toBe(0);
     expect(robos.every((r) => r.concluidos >= 6)).toBe(true);
+  });
+
+  it("frota em corredores_transversal (parada baia) conclui pedidos sem travar nem colidir em 1× e 16×", () => {
+    const cicloMedioS =
+      vitrineTransversal.pedidos.reduce((s, p) => s + comprimento(p.final.pontos) / VELOCIDADE_MM_S + p.final.paradas.length * 3.3, 0) /
+      Math.max(1, vitrineTransversal.pedidos.length);
+    for (const dt of [0.044, 0.05, 0.267]) {
+      const cena = cenaFalsa(layoutTransversal);
+      const filas = frota(vitrineTransversal.pedidos, 5);
+      const robos = filas.map((f) => new Robo(f.robo, 0x00ff00, f, cena, cicloMedioS));
+      robos.forEach((r, i) => r.ativar(filas[i]!.fase * cicloMedioS));
+      const metrosAnteriores = robos.map(() => 0);
+      const pedidosAnteriores = robos.map((r) => r.info.pedido);
+      let colisoes = 0;
+      const passos = Math.round(1200 / dt);
+      for (let i = 0; i < passos; i++) {
+        for (let k = 0; k < robos.length; k++) {
+          const r = robos[k]!;
+          r.atualizar(dt, robos);
+          const info = r.info;
+          if (info.pedido !== pedidosAnteriores[k]) {
+            pedidosAnteriores[k] = info.pedido;
+            metrosAnteriores[k] = 0;
+          }
+          expect(info.metrosMm).toBeGreaterThanOrEqual(metrosAnteriores[k]! - 1e-6);
+          metrosAnteriores[k] = info.metrosMm;
+        }
+        const corpos = robos.map((r) => r.corpo).filter((c) => c !== null);
+        for (let a = 0; a < corpos.length; a++) {
+          for (let b = a + 1; b < corpos.length; b++) {
+            if (colidemOBB(corpos[a]!, corpos[b]!, 0)) colisoes++;
+          }
+        }
+      }
+      expect(colisoes).toBe(0);
+      expect(robos.every((r) => r.concluidos >= 8)).toBe(true);
+    }
+  });
+
+  it("frota em corredores não trava nem colide com dt fino (0,016 s) ou grosso (0,267 s)", () => {
+    const cicloMedioS =
+      vitrine.pedidos.reduce((s, p) => s + comprimento(p.final.pontos) / VELOCIDADE_MM_S + p.final.paradas.length * 3.3, 0) /
+      Math.max(1, vitrine.pedidos.length);
+    for (const dt of [0.016, 0.267]) {
+      const cena = cenaFalsa(layout);
+      const filas = frota(vitrine.pedidos, 5);
+      const robos = filas.map((f) => new Robo(f.robo, 0x00ff00, f, cena, cicloMedioS));
+      robos.forEach((r, i) => r.ativar(filas[i]!.fase * cicloMedioS));
+      let colisoes = 0;
+      const passos = Math.round(1200 / dt);
+      for (let i = 0; i < passos; i++) {
+        for (const r of robos) r.atualizar(dt, robos);
+        const corpos = robos.map((r) => r.corpo).filter((c) => c !== null);
+        for (let a = 0; a < corpos.length; a++) {
+          for (let b = a + 1; b < corpos.length; b++) {
+            if (colidemOBB(corpos[a]!, corpos[b]!, 0)) colisoes++;
+          }
+        }
+      }
+      expect(colisoes).toBe(0);
+      expect(robos.every((r) => r.concluidos >= 8)).toBe(true);
+    }
   });
 
   it("direcaoParaPrateleira aponta perpendicularmente em ruas verticais e horizontais (mesmo com folga ao longo da rua)", () => {

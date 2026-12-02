@@ -5,16 +5,21 @@ import type { Cena } from "./cena.ts";
 import { mesclarPorMaterial } from "./mesclar.ts";
 import { Rastro } from "./rastro.ts";
 import {
-  aDireita, comprimento, deveEsperar, estaLivre, haConflitoFisico, pontoEm, pontoNaFaixa, segmentosDaFaixa,
+  aDireita, colidemOBB, comprimento, deveEsperar, estaLivre, haConflitoFisico, pontoEm, pontoNaFaixa, segmentosDaFaixa,
   type AmostraFrente, type CorpoRobo, type EstadoComId, type Fila, type PedidoVitrine, type Percurso, type PoseRobo, type SegmentoFaixa,
 } from "./percurso.ts";
 
 const M = 0.001;
 export const VELOCIDADE_MM_S = 1500;
 const T = { saida: 0.6, subida: 0.8, caixa: 0.6, descida: 0.7, volta: 0.6 }; // segundos de cada etapa da coleta
-const T_COLETA = T.saida + T.subida + T.caixa + T.descida + T.volta;
+const T4_COLETA = T.saida + T.subida + T.caixa + T.descida;
+const T_COLETA = T4_COLETA + T.volta;
 const T_DESCARGA = 2.2;
 const T_REPOSICAO = 0.8;
+const ESPERA_CICLO_S = 1.5;
+const PAUSA_RECUO_S = 2.0;
+const MAX_RECUO_MM = 3000;
+const MIN_RECUO_MM = 450;
 export const ESCALA = 1.8; // o robô é desenhado 1,8× maior para ser notado de longe
 const BASE_CARRO = 0.3 * ESCALA;
 const DESVIO_M = 0.95; // da linha central até onde o robô encosta na estante (a face fica a 1,5 m)
@@ -107,12 +112,17 @@ export class Robo {
   private pontosFaixa: SegmentoFaixa[] = [];
   private acumulado: number[] = [];
   private s = 0;
+  private sMax = 0;
   private proxima = 0;
   private coletadas = 0;
   private t = 0;
   private fechado = false;
   concluidos = 0;
   private esperando = 0;
+  private esperandoRetorno = 0;
+  private recuoAlvo: number | null = null;
+  private pausaRecuo = 0;
+  private ultimoRecuo = 0;
   private posicao = new THREE.Vector3();
   private heading = 0;
   private caixaPega = -1;
@@ -233,9 +243,14 @@ export class Robo {
     for (let i = 1; i < this.percurso.pontos.length; i++)
       this.acumulado.push(this.acumulado[i - 1]! + comprimento([this.percurso.pontos[i - 1]!, this.percurso.pontos[i]!]));
     this.s = 0;
+    this.sMax = 0;
     this.proxima = 0;
     this.coletadas = 0;
     this.fechado = false;
+    this.esperando = 0;
+    this.esperandoRetorno = 0;
+    this.recuoAlvo = null;
+    this.pausaRecuo = 0;
     this.cargas.forEach((c) => (c.visible = false));
     const p0 = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, 0);
     if (this.fase === "espera") {
@@ -270,6 +285,11 @@ export class Robo {
     this.pegas = [];
     this.ativo = false;
     this.fase = "espera";
+    this.esperando = 0;
+    this.esperandoRetorno = 0;
+    this.recuoAlvo = null;
+    this.pausaRecuo = 0;
+    this.ultimoRecuo = 0;
     for (const o of [this.grupo, this.voo, this.destaque, ...this.caixasNaEsteira]) o.visible = false;
     this.rastro.limpar();
   }
@@ -281,7 +301,7 @@ export class Robo {
       pedido: this.pedido.pedido,
       coletas: this.coletadas,
       total: this.percurso.paradas.length,
-      metrosMm: this.fechado ? total : this.s,
+      metrosMm: this.fechado ? total : this.sMax,
       distanciaMm: this.percurso.distancia_mm,
       custoFixoMm: this.percurso.custo_fixo_mm,
       fechado: this.fechado,
@@ -317,6 +337,11 @@ export class Robo {
   atualizar(dt: number, outros: Robo[]) {
     if (!this.ativo) return;
     this.sombraFalsa.visible = !(this.cena.perfil?.sombra ?? true);
+    if (this.fase !== "coletando") this.esperandoRetorno = 0;
+    if (this.fase !== "andando") {
+      this.recuoAlvo = null;
+      this.pausaRecuo = 0;
+    }
     switch (this.fase) {
       case "espera":
         this.espera -= dt;
@@ -333,9 +358,29 @@ export class Robo {
         }
         break;
       case "andando":
-        this.andar(dt, outros);
+        if (this.recuoAlvo !== null) {
+          this.recuar(dt, outros);
+        } else if (this.pausaRecuo > 0) {
+          this.pausaRecuo = Math.max(0, this.pausaRecuo - dt);
+          this.esperando = 0;
+        } else {
+          this.andar(dt, outros);
+        }
         break;
       case "coletando":
+        if (!this.coletarSemDesvio && this.t >= T4_COLETA - dt && this.t < T_COLETA && outros.length > 1) {
+          const pFaixa = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, this.s);
+          const demais = this.demaisCorpos(outros);
+          const meio: PoseRobo = { x: (this.posicao.x / M + pFaixa.x) / 2, y: (this.posicao.z / M + pFaixa.y) / 2, angulo: -this.heading };
+          const fim: PoseRobo = { x: pFaixa.x, y: pFaixa.y, angulo: -this.heading };
+          if (!estaLivre(meio, demais, 30) || !estaLivre(fim, demais, 30)) {
+            this.esperandoRetorno += dt;
+            this.desenhar(dt, outros);
+            Robo.resolverCicloDeBloqueio(outros, dt);
+            return;
+          }
+        }
+        this.esperandoRetorno = 0;
         this.t += dt;
         this.coletar();
         break;
@@ -352,7 +397,52 @@ export class Robo {
         }
         break;
     }
-    this.desenhar(dt);
+    this.desenhar(dt, outros);
+    if (outros.length > 1) Robo.resolverCicloDeBloqueio(outros, dt);
+  }
+
+  private metaAtual(): number {
+    const total = this.acumulado.at(-1) ?? 0;
+    const alvoParada = this.proxima < this.percurso.paradas.length ? this.acumulado[this.percurso.paradas[this.proxima]!.ponto]! : Infinity;
+    return Math.min(alvoParada, total);
+  }
+
+  private amostrarFrente(dt: number, meta: number): AmostraFrente[] {
+    const meuCorpo = this.corpo!;
+    const aFrente: AmostraFrente[] = [];
+    let ang = meuCorpo.angulo;
+    let dAnt = 0;
+    const dsPasso = Math.max(20, VELOCIDADE_MM_S * dt);
+    const amostrasD: number[] = [];
+    for (let d = 60; d < dsPasso - 10; d += 60) amostrasD.push(d);
+    amostrasD.push(dsPasso);
+    for (const d of [75, 160, 320, 600, 950, 1350, 1800, 2250]) {
+      if (d > dsPasso + 10) amostrasD.push(d);
+    }
+    let prevP = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, this.s);
+    for (const d of amostrasD) {
+      const sAmostra = Math.min(this.s + d, meta);
+      const pf = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, sAmostra);
+      // Não antecipa conflito do outro lado de um retorno de 180° além do passo atual: libera o cruzamento atrás.
+      if (d > dsPasso + 10 && Math.hypot(pf.x - prevP.x, pf.y - prevP.y) > (d - dAnt) * 1.6 + 300) break;
+      const passoS = (d - dAnt) / VELOCIDADE_MM_S;
+      let diff = pf.direcao - ang;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      ang += diff * (1 - Math.exp(-36 * passoS));
+      dAnt = d;
+      prevP = pf;
+      aFrente.push({ x: pf.x, y: pf.y, angulo: ang, distancia: d });
+      if (sAmostra >= meta - 1e-6) break;
+    }
+    if (!aFrente.length) return aFrente;
+    const primeiro = aFrente[0]!;
+    aFrente.unshift({
+      x: (meuCorpo.x + primeiro.x) / 2,
+      y: (meuCorpo.y + primeiro.y) / 2,
+      angulo: meuCorpo.angulo,
+      distancia: primeiro.distancia / 2,
+    });
+    return aFrente;
   }
 
   private andar(dt: number, outros: Robo[]) {
@@ -361,6 +451,7 @@ export class Robo {
     const meta = Math.min(alvoParada, total);
     if (this.s >= meta - 1e-6) {
       this.s = meta;
+      if (this.s > this.sMax) this.sMax = this.s;
       if (this.proxima < this.percurso.paradas.length && meta === alvoParada) {
         const demais = this.demaisCorpos(outros);
         let semDesvio = false;
@@ -397,33 +488,196 @@ export class Robo {
     const meuCorpo = this.corpo!;
     const demaisEstados = outros.filter((o) => o !== this).map((o) => o.estado).filter((e): e is EstadoComId => e !== null);
     const demaisCorpos = this.demaisCorpos(outros);
-    const aFrente: AmostraFrente[] = [];
-    let ang = meuCorpo.angulo;
-    let dAnt = 0;
-    const dsPasso = Math.max(20, VELOCIDADE_MM_S * dt);
-    const amostrasD = [dsPasso, 75, 160, 320, 600, 950, 1350, 1800, 2250].filter((d, i, arr) => i === 0 || d > arr[i - 1]! + 10);
-    for (const d of amostrasD) {
-      const pf = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, Math.min(this.s + d, total));
-      const passoS = (d - dAnt) / VELOCIDADE_MM_S;
-      let diff = pf.direcao - ang;
-      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-      ang += diff * (1 - Math.exp(-36 * passoS));
-      dAnt = d;
-      aFrente.push({ x: pf.x, y: pf.y, angulo: ang, distancia: d });
-    }
-    const primeiro = aFrente[0]!;
-    aFrente.unshift({
-      x: (meuCorpo.x + primeiro.x) / 2,
-      y: (meuCorpo.y + primeiro.y) / 2,
-      angulo: meuCorpo.angulo,
-      distancia: 50,
-    });
+    const aFrente = this.amostrarFrente(dt, meta);
     const relax = Math.min(1, Math.max(0, (this.esperando - 2) / 2));
     const margemMm = 90 - relax * 65; // 90 mm em movimento; se parado > 2 s, relaxa até 25 mm (50 mm totais livres)
     const bloqueado = deveEsperar(eu, demaisEstados) || haConflitoFisico(meuCorpo, aFrente, demaisCorpos, margemMm);
     this.esperando = bloqueado ? this.esperando + dt : 0;
     if (bloqueado) return;
-    this.s = Math.min(meta, this.s + VELOCIDADE_MM_S * dt);
+    const sNovo = Math.min(meta, this.s + VELOCIDADE_MM_S * dt);
+    const pNovo = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, sNovo);
+    let dAng = -pNovo.direcao - this.heading;
+    dAng = Math.atan2(Math.sin(dAng), Math.cos(dAng));
+    const nextHeading = this.heading + dAng * (1 - Math.exp(-36 * dt));
+    if (
+      !estaLivre({ x: pNovo.x, y: pNovo.y, angulo: -this.heading }, demaisCorpos, 10) ||
+      !estaLivre({ x: pNovo.x, y: pNovo.y, angulo: -nextHeading }, demaisCorpos, 10)
+    ) {
+      this.esperando += dt;
+      return;
+    }
+    this.s = sNovo;
+    if (this.s > this.sMax) this.sMax = this.s;
+  }
+
+  private static passoReversoSeguro(curX: number, curY: number, pose: PoseRobo, demais: CorpoRobo[]): boolean {
+    for (const o of demais) {
+      const dAntes = Math.hypot(o.x - curX, o.y - curY);
+      const dDepois = Math.hypot(o.x - pose.x, o.y - pose.y);
+      if (colidemOBB(pose, o, dDepois > dAntes + 1 ? 0 : 15)) return false;
+    }
+    return true;
+  }
+
+  private recuar(dt: number, outros: Robo[]) {
+    const alvo = this.recuoAlvo!;
+    const proxS = Math.max(alvo, this.s - VELOCIDADE_MM_S * dt);
+    const pAtual = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, this.s);
+    const pProx = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, proxS);
+    const demais = this.demaisCorpos(outros);
+    const sub = Math.max(2, Math.ceil((this.s - proxS) / 60));
+    let seguro = Math.hypot(pProx.x - pAtual.x, pProx.y - pAtual.y) <= (this.s - proxS) * 1.6 + 200 && proxS < this.s - 1e-3;
+    let prevX = pAtual.x, prevY = pAtual.y;
+    for (let k = 1; k <= sub && seguro; k++) {
+      const sK = this.s - (this.s - proxS) * (k / sub);
+      const pK = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, sK);
+      if (
+        Math.hypot(pK.x - prevX, pK.y - prevY) > 350 ||
+        !Robo.passoReversoSeguro(prevX, prevY, { x: pK.x, y: pK.y, angulo: pK.direcao }, demais) ||
+        !Robo.passoReversoSeguro(prevX, prevY, { x: pK.x, y: pK.y, angulo: -this.heading }, demais)
+      ) {
+        seguro = false;
+      }
+      prevX = pK.x;
+      prevY = pK.y;
+    }
+    if (seguro) {
+      this.s = proxS;
+      if (this.s <= alvo + 1e-3) {
+        this.recuoAlvo = null;
+        this.pausaRecuo = PAUSA_RECUO_S;
+        this.esperando = 0;
+      }
+    } else {
+      this.recuoAlvo = null;
+      this.pausaRecuo = PAUSA_RECUO_S;
+      this.esperando = 0;
+    }
+  }
+
+  private espacoReverso(outros: Robo[], maxDist = 3600): number {
+    if (this.fase !== "andando" || this.s <= 100) return 0;
+    const demais = this.demaisCorpos(outros);
+    const pAtual = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, this.s);
+    let prevX = pAtual.x, prevY = pAtual.y;
+    let livre = 0;
+    for (let d = 75; d <= Math.min(maxDist, this.s); d += 75) {
+      const p = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, this.s - d);
+      if (Math.hypot(p.x - prevX, p.y - prevY) > 350) break;
+      if (
+        !Robo.passoReversoSeguro(prevX, prevY, { x: p.x, y: p.y, angulo: p.direcao }, demais) ||
+        !Robo.passoReversoSeguro(prevX, prevY, { x: p.x, y: p.y, angulo: -this.heading }, demais)
+      ) {
+        break;
+      }
+      prevX = p.x;
+      prevY = p.y;
+      livre = d;
+    }
+    return livre;
+  }
+
+  private bloqueadores(outros: Robo[], dt: number): number[] {
+    const ids: number[] = [];
+    if (this.fase === "andando") {
+      const eu = this.estado;
+      const meuCorpo = this.corpo;
+      if (!eu || !meuCorpo) return ids;
+      const meta = this.metaAtual();
+      const aFrente = this.amostrarFrente(dt, meta);
+      const relax = Math.min(1, Math.max(0, (this.esperando - 2) / 2));
+      const margemMm = 90 - relax * 65;
+      const sNovo = Math.min(meta, this.s + VELOCIDADE_MM_S * dt);
+      const pNovo = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, sNovo);
+      let dAng = -pNovo.direcao - this.heading;
+      dAng = Math.atan2(Math.sin(dAng), Math.cos(dAng));
+      const nextHeading = this.heading + dAng * (1 - Math.exp(-36 * dt));
+      for (const o of outros) {
+        if (o === this) continue;
+        const bloqFinal =
+          o.corpo !== null &&
+          (!estaLivre({ x: pNovo.x, y: pNovo.y, angulo: -this.heading }, [o.corpo], 10) ||
+            !estaLivre({ x: pNovo.x, y: pNovo.y, angulo: -nextHeading }, [o.corpo], 10));
+        if (
+          (o.estado !== null && deveEsperar(eu, [o.estado])) ||
+          (o.corpo !== null && haConflitoFisico(meuCorpo, aFrente, [o.corpo], margemMm)) ||
+          bloqFinal
+        ) {
+          ids.push(o.id);
+        }
+      }
+    } else if (this.fase === "coletando" && this.esperandoRetorno >= 1.0) {
+      const pFaixa = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, this.s);
+      const meio: PoseRobo = { x: (this.posicao.x / M + pFaixa.x) / 2, y: (this.posicao.z / M + pFaixa.y) / 2, angulo: -this.heading };
+      const fim: PoseRobo = { x: pFaixa.x, y: pFaixa.y, angulo: -this.heading };
+      for (const o of outros) {
+        if (o !== this && o.corpo && (!estaLivre(meio, [o.corpo], 30) || !estaLivre(fim, [o.corpo], 30))) ids.push(o.id);
+      }
+    } else if (this.fase === "descarregando" && this.t >= T_DESCARGA) {
+      const proxPedido = this.pedidoFixo ?? this.fila.pedidos[(this.indicePedido + 1) % this.fila.pedidos.length]!;
+      const p0 = pontoEm(proxPedido[this.modo].pontos, 0);
+      const [dx0, dy0] = aDireita(p0.direcao);
+      const destino: PoseRobo = { x: p0.x + dx0, y: p0.y + dy0, angulo: p0.direcao };
+      const meio: PoseRobo = { x: (this.posicao.x / M + destino.x) / 2, y: (this.posicao.z / M + destino.y) / 2, angulo: p0.direcao };
+      for (const o of outros) {
+        if (o !== this && o.corpo && (!estaLivre(meio, [o.corpo]) || !estaLivre(destino, [o.corpo]))) ids.push(o.id);
+      }
+    } else if (this.fase === "espera" && this.espera <= 0) {
+      const p0 = pontoEm(this.percurso.pontos, 0);
+      const [dx0, dy0] = aDireita(p0.direcao);
+      const poseInicio: PoseRobo = { x: p0.x + dx0, y: p0.y + dy0, angulo: p0.direcao };
+      for (const o of outros) {
+        if (o !== this && o.corpo && !estaLivre(poseInicio, [o.corpo])) ids.push(o.id);
+      }
+    }
+    return ids;
+  }
+
+  /** Detecta ciclo de espera (deadlock) entre robôs travados e faz um deles recuar com segurança para liberar o cruzamento. */
+  private static resolverCicloDeBloqueio(robos: Robo[], dt: number) {
+    if (robos.some((r) => r.recuoAlvo !== null || r.pausaRecuo > 0)) return;
+    const travados = new Map<number, Robo>();
+    for (const r of robos) {
+      const preso =
+        (r.fase === "andando" && r.esperando >= ESPERA_CICLO_S) ||
+        (r.fase === "coletando" && r.esperandoRetorno >= 1.0) ||
+        (r.fase === "descarregando" && r.t >= T_DESCARGA + ESPERA_CICLO_S) ||
+        (r.fase === "espera" && r.espera <= -ESPERA_CICLO_S);
+      if (preso) travados.set(r.id, r);
+    }
+    if (travados.size < 2) return;
+    const adj = new Map<number, number[]>();
+    for (const r of travados.values()) {
+      adj.set(r.id, r.bloqueadores(robos, dt).filter((id) => travados.has(id)));
+    }
+    const noCiclo = new Set<number>();
+    for (const inicio of travados.keys()) {
+      const vis = new Set<number>();
+      const pilha = [...(adj.get(inicio) ?? [])];
+      while (pilha.length) {
+        const u = pilha.pop()!;
+        if (u === inicio) {
+          noCiclo.add(inicio);
+          break;
+        }
+        if (vis.has(u)) continue;
+        vis.add(u);
+        for (const v of adj.get(u) ?? []) pilha.push(v);
+      }
+    }
+    if (noCiclo.size < 2) return;
+    const candidatos = [...noCiclo]
+      .map((id) => {
+        const r = travados.get(id)!;
+        return { r, esp: r.espacoReverso(robos), recente: r.ultimoRecuo };
+      })
+      .filter((c) => c.esp >= MIN_RECUO_MM);
+    if (!candidatos.length) return;
+    candidatos.sort((a, b) => a.recente - b.recente || b.esp - a.esp || b.r.id - a.r.id);
+    const escolhido = candidatos[0]!;
+    escolhido.r.recuoAlvo = Math.max(0, escolhido.r.s - Math.min(escolhido.esp, MAX_RECUO_MM));
+    escolhido.r.pausaRecuo = 0;
+    escolhido.r.ultimoRecuo++;
   }
 
   private coletarSemDesvio = false;
@@ -561,7 +815,7 @@ export class Robo {
     this.cargas.forEach((c, i) => (c.visible = i < n && this.t < 0.15 * i + 0.3));
   }
 
-  private desenhar(dt: number) {
+  private desenhar(dt: number, outros: Robo[] = []) {
     const sDesenho = this.fase === "descarregando" || this.fechado ? this.acumulado.at(-1) ?? 0 : this.s;
     const p = pontoNaFaixa(this.percurso.pontos, this.pontosFaixa, sDesenho);
     const faixaX = p.x * M, faixaZ = p.y * M;
@@ -582,11 +836,20 @@ export class Robo {
     }
     this.posicao.set(x, 0, z);
     this.grupo.position.copy(this.posicao);
-    // gira para onde anda (menor giro)
+    // gira para onde anda (menor giro), sem invadir o OBB de outro robô próximo
     if (this.fase !== "coletando") {
+      const headingAntes = this.heading;
       let d = -p.direcao - this.heading;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      this.heading += d * (1 - Math.exp(-36 * dt));
+      const proxHeading = this.heading + d * (1 - Math.exp(-36 * dt));
+      if (outros.length > 1 && this.fase !== "espera" && this.fase !== "concluido") {
+        const demais = this.demaisCorpos(outros);
+        const poseDepois: PoseRobo = { x: x / M, y: z / M, angulo: -proxHeading };
+        const poseAntes: PoseRobo = { x: x / M, y: z / M, angulo: -headingAntes };
+        if (estaLivre(poseDepois, demais, 5) || !estaLivre(poseAntes, demais, 0)) this.heading = proxHeading;
+      } else {
+        this.heading = proxHeading;
+      }
     }
     this.grupo.rotation.y = this.heading;
     const alturaLocal = this.alturaCarro / ESCALA;
@@ -595,7 +858,7 @@ export class Robo {
     this.mastro.scale.y = mastro;
     this.mastro.position.y = mastro / 2;
     if (this.fase === "reposicionando" && this.t === 0) this.rastro.limpar();
-    if (this.fase === "andando" || this.fase === "coletando") this.rastro.anotar(x, z);
+    if ((this.fase === "andando" && this.recuoAlvo === null) || this.fase === "coletando") this.rastro.anotar(x, z);
     this.braco.scale.x = Math.max(0.01, this.extensao);
     this.braco.position.x = 0;
   }
