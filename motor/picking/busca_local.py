@@ -116,10 +116,16 @@ def otimizar_guloso(avaliador, iteracoes=0, semente=1):
     return otimizar(avaliador, 0, semente)
 
 
+def _otimizar_afinidade_sa(avaliador, iteracoes=1500, semente=1):
+    from picking.otimizadores import otimizar_afinidade_sa
+    return otimizar_afinidade_sa(avaliador, iteracoes, semente)[0]
+
+
 MODELO_PADRAO = "busca_local"
 MODELOS: dict[str, Callable[..., Busca]] = {
     "busca_local": otimizar,
     "guloso": otimizar_guloso,
+    "afinidade_sa": _otimizar_afinidade_sa,
 }
 
 

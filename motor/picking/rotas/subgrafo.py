@@ -205,7 +205,7 @@ def _candidatas_split(
                 candidatas.append((ganho, i))
     candidatas.sort(reverse=True)
     folga = max(0, EXATO_MAX_BAIA - len(paradas))
-    return [i for _, i in candidatas[:min(folga, 4)]]
+    return [i for _, i in candidatas[:min(folga, 2)]]
 
 
 def _aplicar_splits(paradas: tuple[ParadaBaia, ...], indices_split: set[int]) -> tuple[ParadaBaia, ...]:
@@ -222,7 +222,7 @@ def _aplicar_splits(paradas: tuple[ParadaBaia, ...], indices_split: set[int]) ->
 
 
 def _dp_exato_base(
-    paradas: tuple[ParadaBaia, ...],
+    paradas: tuple[tuple[int, int, int, int, int, bool] | ParadaBaia, ...],
     arestas: tuple[ArestaCaminhavel, ...],
     dist_total: list[list[int]],
     dist_rua: list[list[int]],
@@ -230,56 +230,137 @@ def _dp_exato_base(
     saida: int,
     roteiro: bool = False,
 ):
-    """Held-Karp exato sobre `paradas` usando os modos `(u->v, v->u, u->u, v->v)` de cada aresta."""
+    """Held-Karp exato sobre `paradas` colapsado por nó de saída (`2k` estados: `a.u` e `a.v`)."""
     k = len(paradas)
     if k == 0:
         return (0, 0, ()) if roteiro else (0, 0)
     if k == 1:
         p = paradas[0]
-        a = arestas[p.aresta_idx]
+        if isinstance(p, ParadaBaia):
+            p_tup = (p.aresta_idx, p.y_min, p.y_max, p.gap_esq, p.gap_dir, p.multipla)
+        else:
+            p_tup = p
+        e_idx, y_min, y_max, _, _, _ = p_tup
+        a = arestas[e_idx]
+        L = a.comprimento
+        c_rua_total = L if a.eh_rua else 0
+        if not a.bidirecional:
+            ops = ((a.u, a.v, L, c_rua_total, ((e_idx, "direto", 0, L),)),)
+        elif not a.eh_rua:
+            ops = (
+                (a.u, a.v, L, 0, ((e_idx, "direto", 0, L),)),
+                (a.v, a.u, L, 0, ((e_idx, "reverso", 0, L),)),
+            )
+        else:
+            c_u = 2 * y_max
+            c_v = 2 * (L - y_min)
+            ops = (
+                (a.u, a.v, L, L, ((e_idx, "direto", 0, L),)),
+                (a.v, a.u, L, L, ((e_idx, "reverso", 0, L),)),
+                (a.u, a.u, c_u, c_u, ((e_idx, "volta_u", 0, y_max),)),
+                (a.v, a.v, c_v, c_v, ((e_idx, "volta_v", y_min, L),)),
+            )
         melhor_t, melhor_r, melhor_seq = INF, 0, ()
-        for ent, sai, ct, cr, passos in _opcoes_aresta(p, a, permitir_divisao=False):
+        for ent, sai, ct, cr, passos in ops:
             t = dist_total[entrada][ent] + ct + dist_total[sai][saida]
             r = dist_rua[entrada][ent] + cr + dist_rua[sai][saida]
             if t < melhor_t or (t == melhor_t and r < melhor_r):
                 melhor_t, melhor_r, melhor_seq = t, r, passos
         return (melhor_t, melhor_r, melhor_seq) if roteiro else (melhor_t, melhor_r)
 
-    n_estados = k * 4
-    ent = [0] * n_estados
-    sai = [0] * n_estados
-    ctot = [0] * n_estados
-    crua = [0] * n_estados
-    valido = [False] * n_estados
-    passos_estado: list[tuple[tuple[int, str, int, int], ...]] = [() for _ in range(n_estados)]
+    n_estados = k * 2
+    sai_no = [0] * n_estados
+    ops_por_estado: list[list[tuple[int, int, int, tuple[tuple[int, str, int, int], ...]]]] = [[] for _ in range(n_estados)]
 
     for i, p in enumerate(paradas):
-        a = arestas[p.aresta_idx]
-        ops = _opcoes_aresta(p, a, permitir_divisao=False)
-        for m_idx, op in enumerate(ops):
-            s = i * 4 + m_idx
-            ent[s], sai[s], ctot[s], crua[s], passos_estado[s] = op
-            valido[s] = True
+        if isinstance(p, ParadaBaia):
+            e_idx, y_min, y_max, _, _, _ = p.aresta_idx, p.y_min, p.y_max, p.gap_esq, p.gap_dir, p.multipla
+        else:
+            e_idx, y_min, y_max, _, _, _ = p
+        a = arestas[e_idx]
+        L = a.comprimento
+        s_u = i * 2
+        s_v = s_u + 1
+        sai_no[s_u] = a.u
+        sai_no[s_v] = a.v
+        if not a.bidirecional:
+            ops_por_estado[s_v].append((a.u, L, L if a.eh_rua else 0, ((e_idx, "direto", 0, L),) if roteiro else ()))
+        elif not a.eh_rua:
+            ops_por_estado[s_v].append((a.u, L, 0, ((e_idx, "direto", 0, L),) if roteiro else ()))
+            ops_por_estado[s_u].append((a.v, L, 0, ((e_idx, "reverso", 0, L),) if roteiro else ()))
+        else:
+            c_u = 2 * y_max
+            c_v = 2 * (L - y_min)
+            ops_por_estado[s_v].append((a.u, L, L, ((e_idx, "direto", 0, L),) if roteiro else ()))
+            ops_por_estado[s_v].append((a.v, c_v, c_v, ((e_idx, "volta_v", y_min, L),) if roteiro else ()))
+            ops_por_estado[s_u].append((a.v, L, L, ((e_idx, "reverso", 0, L),) if roteiro else ()))
+            ops_por_estado[s_u].append((a.u, c_u, c_u, ((e_idx, "volta_u", 0, y_max),) if roteiro else ()))
 
+    valido = [bool(ops) for ops in ops_por_estado]
     estados_validos = [s for s in range(n_estados) if valido[s]]
-    trans_t = [[dist_total[sai[p]][ent[q]] + ctot[q] for q in range(n_estados)] for p in range(n_estados)]
-    trans_r = [[dist_rua[sai[p]][ent[q]] + crua[q] for q in range(n_estados)] for p in range(n_estados)]
+
+    trans_t = [[INF] * n_estados for _ in range(n_estados)]
+    trans_r = [[0] * n_estados for _ in range(n_estados)]
+    trans_passos = [[() for _ in range(n_estados)] for _ in range(n_estados)] if roteiro else None
+
+    for s in estados_validos:
+        no_s = sai_no[s]
+        ds_t = dist_total[no_s]
+        ds_r = dist_rua[no_s]
+        row_t = trans_t[s]
+        row_r = trans_r[s]
+        for q in estados_validos:
+            if (s >> 1) == (q >> 1):
+                continue
+            mt, mr, mp = INF, 0, ()
+            for ent, ct, cr, passos in ops_por_estado[q]:
+                t = ds_t[ent] + ct
+                r = ds_r[ent] + cr
+                if t < mt or (t == mt and r < mr):
+                    mt, mr, mp = t, r, passos
+            row_t[q] = mt
+            row_r[q] = mr
+            if trans_passos is not None:
+                trans_passos[s][q] = mp
 
     n_masks = 1 << k
     dp_t = [[INF] * n_estados for _ in range(n_masks)]
     dp_r = [[0] * n_estados for _ in range(n_masks)]
+    init_passos: list[tuple[tuple[int, str, int, int], ...]] | None = [() for _ in range(n_estados)] if roteiro else None
 
-    for i in range(k):
-        bit = 1 << i
-        for m_idx in range(4):
-            s = i * 4 + m_idx
-            if valido[s]:
-                dp_t[bit][s] = dist_total[entrada][ent[s]] + ctot[s]
-                dp_r[bit][s] = dist_rua[entrada][ent[s]] + crua[s]
+    de_ent_t = dist_total[entrada]
+    de_ent_r = dist_rua[entrada]
+    for q in estados_validos:
+        bit = 1 << (q >> 1)
+        mt, mr, mp = INF, 0, ()
+        for ent, ct, cr, passos in ops_por_estado[q]:
+            t = de_ent_t[ent] + ct
+            r = de_ent_r[ent] + cr
+            if t < mt or (t == mt and r < mr):
+                mt, mr, mp = t, r, passos
+        dp_t[bit][q] = mt
+        dp_r[bit][q] = mr
+        if init_passos is not None:
+            init_passos[q] = mp
 
-    for mask in range(1, n_masks):
+    cheia = n_masks - 1
+    estados_por_bit = [
+        tuple(q for q in (j * 2, j * 2 + 1) if valido[q])
+        for j in range(k)
+    ]
+
+    for mask in range(1, cheia):
         row_t = dp_t[mask]
         row_r = dp_r[mask]
+        falta_mask = (~mask) & cheia
+        proximos_j: list[tuple[int, int, tuple[int, ...]]] = []
+        f = falta_mask
+        while f:
+            lsb = f & -f
+            j = lsb.bit_length() - 1
+            f ^= lsb
+            proximos_j.append((lsb, j, estados_por_bit[j]))
+
         for s in estados_validos:
             cur_t = row_t[s]
             if cur_t >= INF:
@@ -287,49 +368,44 @@ def _dp_exato_base(
             cur_r = row_r[s]
             tt_s = trans_t[s]
             tr_s = trans_r[s]
-            falta = (~mask) & (n_masks - 1)
-            while falta:
-                lsb = falta & -falta
-                j = lsb.bit_length() - 1
-                falta ^= lsb
+            for lsb, _, qs in proximos_j:
                 nmask = mask | lsb
                 nt_row = dp_t[nmask]
                 nr_row = dp_r[nmask]
-                base_q = j * 4
-                for m_idx in range(4):
-                    q = base_q + m_idx
-                    if not valido[q]:
-                        break
+                for q in qs:
                     nt = cur_t + tt_s[q]
                     nr = cur_r + tr_s[q]
                     if nt < nt_row[q] or (nt == nt_row[q] and nr < nr_row[q]):
                         nt_row[q] = nt
                         nr_row[q] = nr
 
-    cheia = n_masks - 1
     melhor_t, melhor_r, melhor_s = INF, 0, -1
+    row_fim_t = dp_t[cheia]
+    row_fim_r = dp_r[cheia]
     for s in estados_validos:
-        cur_t = dp_t[cheia][s]
+        cur_t = row_fim_t[s]
         if cur_t >= INF:
             continue
-        t = cur_t + dist_total[sai[s]][saida]
-        r = dp_r[cheia][s] + dist_rua[sai[s]][saida]
+        t = cur_t + dist_total[sai_no[s]][saida]
+        r = row_fim_r[s] + dist_rua[sai_no[s]][saida]
         if t < melhor_t or (t == melhor_t and r < melhor_r):
             melhor_t, melhor_r, melhor_s = t, r, s
 
     if not roteiro:
         return melhor_t, melhor_r
 
+    assert trans_passos is not None and init_passos is not None
     visitas, mask, s = [], cheia, melhor_s
     while True:
-        visitas.append(passos_estado[s])
-        anterior = mask ^ (1 << (s // 4))
+        anterior = mask ^ (1 << (s >> 1))
         if not anterior:
+            visitas.append(init_passos[s])
             break
         for p in estados_validos:
-            if (anterior >> (p // 4) & 1 and dp_t[anterior][p] < INF
+            if ((anterior >> (p >> 1)) & 1 and dp_t[anterior][p] < INF
                     and dp_t[anterior][p] + trans_t[p][s] == dp_t[mask][s]
                     and dp_r[anterior][p] + trans_r[p][s] == dp_r[mask][s]):
+                visitas.append(trans_passos[p][s])
                 mask, s = anterior, p
                 break
     sequencia = tuple(item for passos in reversed(visitas) for item in passos)
@@ -522,6 +598,25 @@ class FixadaBaia:
             self.custo += f["costMm"] * self.fixos[f["id"]]
             self.ativo |= self.fixos[f["id"]]
 
+        # Deduplica pedidos com conjunto idêntico de longarinas e pontos em bolsão
+        mapa_padroes: dict[tuple[tuple[int, ...], tuple[tuple[int, int], ...]], int] = {}
+        self._padroes_unicos: list[tuple[tuple[int, ...], tuple[tuple[int, int], ...]]] = []
+        ordem_padrao = np.zeros(avaliador.n_pedidos, dtype=np.int64)
+        self._ativo_por_padrao = self.ativo.copy()
+        for p in range(avaliador.n_pedidos):
+            lgs = tuple(sorted(set(self._longarinas_por_pedido[p])))
+            bol = tuple(sorted(set(self._bolsao_por_pedido[p])))
+            if lgs or bol:
+                self._ativo_por_padrao[p] = True
+            sig = (lgs, bol)
+            idx_pad = mapa_padroes.get(sig)
+            if idx_pad is None:
+                idx_pad = len(self._padroes_unicos)
+                mapa_padroes[sig] = idx_pad
+                self._padroes_unicos.append(sig)
+            ordem_padrao[p] = idx_pad
+        self._ordem_padrao = ordem_padrao
+
     def offsets_padrao(self, arranjo) -> list[int]:
         """Offset (mm) de cada longarina segundo a regra de `saida.vagas_ocupadas` (maior penetração na vaga menor)."""
         arr = np.asarray(arranjo, dtype=np.int64).tolist()
@@ -538,31 +633,40 @@ class FixadaBaia:
         return offsets
 
     @staticmethod
-    def _resumir_paradas(por_aresta: dict[int, list[int]]) -> tuple[ParadaBaia, ...]:
-        paradas: list[ParadaBaia] = []
+    def _resumir_chave(por_aresta: dict[int, list[int]]) -> tuple[tuple[int, int, int, int, int, bool], ...]:
+        paradas: list[tuple[int, int, int, int, int, bool]] = []
         for e_idx in sorted(por_aresta):
-            ys = sorted(set(por_aresta[e_idx]))
+            ys = por_aresta[e_idx]
             if len(ys) == 1:
                 y = ys[0]
-                paradas.append(ParadaBaia(e_idx, y, y, y, y, False))
+                paradas.append((e_idx, y, y, y, y, False))
+                continue
+            ys_uniq = sorted(set(ys))
+            if len(ys_uniq) == 1:
+                y = ys_uniq[0]
+                paradas.append((e_idx, y, y, y, y, False))
             else:
                 melhor_gap = -1
-                g_esq, g_dir = ys[0], ys[-1]
-                for a, b in zip(ys, ys[1:]):
+                g_esq, g_dir = ys_uniq[0], ys_uniq[-1]
+                for a, b in zip(ys_uniq, ys_uniq[1:]):
                     if b - a > melhor_gap:
                         melhor_gap = b - a
                         g_esq, g_dir = a, b
-                paradas.append(ParadaBaia(e_idx, ys[0], ys[-1], g_esq, g_dir, True))
+                paradas.append((e_idx, ys_uniq[0], ys_uniq[-1], g_esq, g_dir, True))
         return tuple(paradas)
+
+    @staticmethod
+    def _resumir_paradas(por_aresta: dict[int, list[int]]) -> tuple[ParadaBaia, ...]:
+        return tuple(ParadaBaia(*item) for item in FixadaBaia._resumir_chave(por_aresta))
 
     def _chave(self, paradas: tuple[ParadaBaia, ...]) -> tuple[tuple[int, int, int, int, int, bool], ...]:
         return tuple((p.aresta_idx, p.y_min, p.y_max, p.gap_esq, p.gap_dir, p.multipla) for p in paradas)
 
-    def _custo_paradas(self, paradas: tuple[ParadaBaia, ...]) -> tuple[int, int]:
-        chave = self._chave(paradas)
+    def _custo_chave(self, chave: tuple[tuple[int, int, int, int, int, bool], ...]) -> tuple[int, int]:
         res = self._cache.get(chave)
         if res is not None:
             return res
+        paradas = tuple(ParadaBaia(*item) for item in chave)
         comp = self.compilada
         if len(paradas) <= EXATO_MAX_BAIA:
             res = _percurso_exato_baia(paradas, comp.arestas, comp.dist_total, comp.dist_rua, comp.entrada, comp.saida)
@@ -572,6 +676,9 @@ class FixadaBaia:
             raise ValueError("não há caminho válido da entrada até a saída passando pelas paradas do pedido")
         self._cache[chave] = res
         return res
+
+    def _custo_paradas(self, paradas: tuple[ParadaBaia, ...]) -> tuple[int, int]:
+        return self._custo_chave(self._chave(paradas))
 
     def roteiro_baia(self, paradas: tuple[ParadaBaia, ...]) -> tuple[tuple[int, str, int, int], ...]:
         chave = self._chave(paradas)
@@ -587,26 +694,43 @@ class FixadaBaia:
         return self._cache_roteiro[chave]
 
     def percurso(self, arranjo, offsets: list[int] | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        av = self.avaliador
         arr = np.asarray(arranjo, dtype=np.int64).tolist()
         offs = self.offsets_padrao(arr) if offsets is None else offsets
         e_por_lg = [int(self._aresta_idx_rua[r]) for r in arr]
 
-        vertical = np.zeros(av.n_pedidos, dtype=np.int64)
-        horizontal = np.zeros(av.n_pedidos, dtype=np.int64)
-        ativo = self.ativo.copy()
-        for p in range(av.n_pedidos):
+        n_pad = len(self._padroes_unicos)
+        u_vert = np.zeros(n_pad, dtype=np.int64)
+        u_horiz = np.zeros(n_pad, dtype=np.int64)
+        cache = self._cache
+        custo_fn = self._custo_chave
+        resumir_fn = self._resumir_chave
+
+        for idx_p, (lgs, bol) in enumerate(self._padroes_unicos):
+            if not lgs and not bol:
+                continue
             por_aresta: dict[int, list[int]] = {}
-            for e_idx, y in self._bolsao_por_pedido[p]:
-                por_aresta.setdefault(e_idx, []).append(y)
-            for lg in self._longarinas_por_pedido[p]:
-                por_aresta.setdefault(e_por_lg[lg], []).append(offs[lg])
-            if por_aresta:
-                ativo[p] = True
-                t, r = self._custo_paradas(self._resumir_paradas(por_aresta))
-                vertical[p] = r
-                horizontal[p] = t - r
-        return vertical, horizontal, ativo
+            for e_idx, y in bol:
+                lst = por_aresta.get(e_idx)
+                if lst is None:
+                    por_aresta[e_idx] = [y]
+                else:
+                    lst.append(y)
+            for lg in lgs:
+                e_idx = e_por_lg[lg]
+                lst = por_aresta.get(e_idx)
+                if lst is None:
+                    por_aresta[e_idx] = [offs[lg]]
+                else:
+                    lst.append(offs[lg])
+            chave = resumir_fn(por_aresta)
+            res = cache.get(chave)
+            if res is None:
+                res = custo_fn(chave)
+            t, r = res
+            u_vert[idx_p] = r
+            u_horiz[idx_p] = t - r
+
+        return u_vert[self._ordem_padrao], u_horiz[self._ordem_padrao], self._ativo_por_padrao.copy()
 
     def distancias_mm(self, arranjo, offsets: list[int] | None = None) -> np.ndarray:
         vertical, horizontal, _ = self.percurso(arranjo, offsets)

@@ -124,3 +124,26 @@ def ler_pedidos(caminhos, skus):
     indices = ids.cat.codes.to_numpy().astype(np.int64)
     codigos = filtrada["sku"].to_numpy(dtype=object)
     return Pedidos(indices, codigos, len(ids.cat.categories), total, penetracao, tuple(arquivos))
+
+
+def dividir_pedidos(pedidos: Pedidos, fracao_teste: float) -> tuple[Pedidos, Pedidos]:
+    """Divide `pedidos` deterministicamente em `(treino, teste)` preservando a ordem dos pedidos (sem vazamento)."""
+    if not (0.0 < fracao_teste < 1.0):
+        raise EntradaInvalida(f"fracao_teste deve estar em (0, 1); recebido: {fracao_teste}")
+    n_teste = round(pedidos.n_pedidos * fracao_teste)
+    n_treino = pedidos.n_pedidos - n_teste
+    if n_treino < 1 or n_teste < 1:
+        raise EntradaInvalida("histórico pequeno demais para dividir entre treino e teste")
+
+    mask_treino = pedidos.linhas_pedido < n_treino
+    mask_teste = ~mask_treino
+
+    def _fatia(mask: np.ndarray, n_ped: int, deslocamento: int) -> Pedidos:
+        ped_idx = pedidos.linhas_pedido[mask] - deslocamento
+        skus_arr = pedidos.linhas_sku[mask]
+        pen: dict[str, int] = {}
+        for sku in skus_arr.tolist():
+            pen[sku] = pen.get(sku, 0) + 1
+        return Pedidos(ped_idx, skus_arr, n_ped, n_ped, pen, pedidos.arquivos)
+
+    return _fatia(mask_treino, n_treino, 0), _fatia(mask_teste, n_teste, n_treino)

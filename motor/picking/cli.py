@@ -19,6 +19,8 @@ class ExecucaoResolvida:
     semente: int
     minimo_pedidos: int = motor.MINIMO_DE_PEDIDOS
     parada: str = "aresta"
+    fracao_teste: float = 0.0
+    referencia_aleatoria: bool = False
     galpao: str | None = None
     layout: str | None = None
 
@@ -97,6 +99,8 @@ def resolver_execucao(args, raiz_projeto: Path) -> ExecucaoResolvida:
         raise dados.EntradaInvalida("o número de iterações não pode ser negativo")
     if args.minimo_pedidos < 0:
         raise dados.EntradaInvalida("o mínimo de pedidos não pode ser negativo")
+    if not (0.0 <= args.split_teste < 1.0):
+        raise dados.EntradaInvalida("a fração --split-teste deve estar em [0, 1)")
 
     if args.grafo:
         if not args.skus or not args.pedidos or not args.saida:
@@ -111,6 +115,8 @@ def resolver_execucao(args, raiz_projeto: Path) -> ExecucaoResolvida:
             semente=args.seed,
             minimo_pedidos=args.minimo_pedidos,
             parada=args.parada,
+            fracao_teste=args.split_teste,
+            referencia_aleatoria=args.aleatorio_sku,
         )
 
     if not args.galpao or not args.layout:
@@ -156,6 +162,8 @@ def resolver_execucao(args, raiz_projeto: Path) -> ExecucaoResolvida:
         semente=args.seed,
         minimo_pedidos=args.minimo_pedidos,
         parada=args.parada,
+        fracao_teste=args.split_teste,
+        referencia_aleatoria=args.aleatorio_sku,
         galpao=args.galpao,
         layout=args.layout,
     )
@@ -184,6 +192,10 @@ def _construir_parser() -> argparse.ArgumentParser:
     ap.add_argument("--seed", type=int, default=motor.SEMENTE, help="semente aleatória")
     ap.add_argument("--minimo-pedidos", type=int, default=motor.MINIMO_DE_PEDIDOS,
                     help=f"exige mais que N pedidos no histórico (padrão: {motor.MINIMO_DE_PEDIDOS})")
+    ap.add_argument("--split-teste", type=float, default=0.0,
+                    help="fração final dos pedidos reservada para validação fora da amostra (ex.: 0.3)")
+    ap.add_argument("--aleatorio-sku", action="store_true",
+                    help="calcula também a referência com embaralhamento real por SKU em todas as vagas (10 seeds)")
     ap.add_argument("--vitrine", action="store_true",
                     help="grava também vitrine.json (percurso de uma amostra de pedidos, para a página)")
     return ap
@@ -255,6 +267,8 @@ def main(argv=None, raiz_projeto: Path | None = None) -> int:
             minimo_pedidos=execucao.minimo_pedidos,
             modelo=execucao.modelo,
             parada=execucao.parada,
+            fracao_teste=execucao.fracao_teste,
+            referencia_aleatoria=execucao.referencia_aleatoria,
         )
         metricas = saida.gravar(resultado, execucao.saida.resolve())
         if args.vitrine:

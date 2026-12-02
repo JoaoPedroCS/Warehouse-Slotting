@@ -4,8 +4,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from picking import busca_local, dados, grafo, rotas
-from picking.busca_local import MODELO_PADRAO, Busca, conferir_tamanho, refinar
+from picking import busca_local, dados, grafo, otimizadores, rotas
+from picking.busca_local import MODELO_PADRAO, Busca, arranjo_guloso, conferir_tamanho, refinar
 from picking.empacotamento import Alocacao, empacotar
 from picking.rotas.serpentina import Avaliador
 
@@ -26,6 +26,9 @@ class Resultado:
     semente: int
     modelo: str = MODELO_PADRAO
     parada: str = "aresta"
+    fracao_teste: float = 0.0
+    distancias_teste: dict | None = None
+    aleatorio_sku: dict | None = None
 
 
 def _comparar_projetos(avaliador, documento, busca, iteracoes, semente):
@@ -49,8 +52,18 @@ def _comparar_projetos(avaliador, documento, busca, iteracoes, semente):
     return linhas
 
 
-def simular(documento, skus, pedidos, iteracoes=ITERACOES, semente=SEMENTE,
-            minimo_pedidos=MINIMO_DE_PEDIDOS, modelo=MODELO_PADRAO, parada="aresta"):
+def simular(
+    documento,
+    skus,
+    pedidos,
+    iteracoes=ITERACOES,
+    semente=SEMENTE,
+    minimo_pedidos=MINIMO_DE_PEDIDOS,
+    modelo=MODELO_PADRAO,
+    parada="aresta",
+    fracao_teste=0.0,
+    referencia_aleatoria=False,
+):
     erros = grafo.validar(documento)
     if erros:
         raise grafo.GrafoInvalido(erros)
@@ -62,13 +75,63 @@ def simular(documento, skus, pedidos, iteracoes=ITERACOES, semente=SEMENTE,
                                     f"são necessários mais de {minimo_pedidos}")
     if iteracoes < 0:
         raise dados.EntradaInvalida("o número de iterações não pode ser negativo")
+    if not (0.0 <= fracao_teste < 1.0):
+        raise dados.EntradaInvalida("fracao_teste deve estar em [0, 1)")
     conferir_tamanho(documento)                      # antes de qualquer trabalho
-    alocacao = empacotar(documento, skus, pedidos.penetracao)
-    avaliador = rotas.construir_avaliador(documento, alocacao, pedidos, parada=parada)
-    busca = otimizador(avaliador, iteracoes, semente)
+
+    pedidos_teste = None
+    if fracao_teste > 0.0:
+        pedidos_treino, pedidos_teste = dados.dividir_pedidos(pedidos, fracao_teste)
+    else:
+        pedidos_treino = pedidos
+
+    alocacao_padrao = empacotar(documento, skus, pedidos_treino.penetracao)
+    if modelo == "afinidade_sa":
+        avaliador_inicial = rotas.construir_avaliador(documento, alocacao_padrao, pedidos_treino, parada=parada)
+        busca, alocacao = otimizadores.otimizar_afinidade_sa(
+            avaliador_inicial, iteracoes, semente, skus=skus, pedidos=pedidos_treino
+        )
+        avaliador = rotas.construir_avaliador(documento, alocacao, pedidos_treino, parada=parada)
+    else:
+        alocacao = alocacao_padrao
+        avaliador = rotas.construir_avaliador(documento, alocacao, pedidos_treino, parada=parada)
+        busca = otimizador(avaliador, iteracoes, semente)
+
     iteracoes_comparacao = 0 if modelo == "guloso" else iteracoes
     comparacao = _comparar_projetos(avaliador, documento, busca, iteracoes_comparacao, semente)
-    return Resultado(documento, skus, pedidos, alocacao, avaliador, busca, comparacao, semente, modelo, parada)
+
+    distancias_teste = None
+    if pedidos_teste is not None:
+        av_teste_final = rotas.construir_avaliador(documento, alocacao, pedidos_teste, parada=parada)
+        final_teste_m, ativos_teste = av_teste_final.fixar(busca.final).avaliar(busca.arranjo)
+
+        av_teste_padrao = rotas.construir_avaliador(documento, alocacao_padrao, pedidos_teste, parada=parada)
+        fix_gul = av_teste_padrao.fixar(busca.gulosa)
+        arr_gul = arranjo_guloso(len(alocacao_padrao.longarinas), fix_gul.compilada.capacidade)
+        gul_teste_m, _ = fix_gul.avaliar(arr_gul)
+
+        # Ingênuo fora da amostra usando o mesmo arranjo embaralhado da busca padrão
+        fix_ing = av_teste_padrao.fixar(busca.ingenua)
+        ing_teste_m, _ = fix_ing.avaliar(busca.arranjo_ingenuo)
+
+        distancias_teste = {
+            "ingenuo": ing_teste_m,
+            "guloso": gul_teste_m,
+            "final": final_teste_m,
+            "pedidos_ativos": ativos_teste,
+        }
+
+    aleatorio_sku = None
+    if referencia_aleatoria:
+        alvo_ref = pedidos_teste if pedidos_teste is not None else pedidos_treino
+        aleatorio_sku = otimizadores.avaliar_aleatorio_sku(
+            documento, skus, alvo_ref, semente=semente, parada=parada
+        )
+
+    return Resultado(
+        documento, skus, pedidos_treino, alocacao, avaliador, busca, comparacao, semente,
+        modelo, parada, fracao_teste, distancias_teste, aleatorio_sku,
+    )
 
 
 def main(argv=None):
