@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:picking:graph-schema:2.0.0",
-  "$comment": "Forma do arquivo. As regras que o JSON Schema não alcança estão em motor/schema/grafo.md.",
+  "$comment": "Forma do arquivo. As regras que o JSON Schema não alcança estão em engine/schema/grafo.md.",
   "type": "object",
   "properties": {
     "format": { "const": "picking-graph" },
